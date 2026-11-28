@@ -56,10 +56,18 @@ def compare(name, res, path):
     o.save(path); return path
 
 
+def guid_for(meta_path):
+    """이미 깔린 .meta 가 있으면 그 guid 를 그대로(다시 뽑을 때 guid 가 바뀌어 변경 내역이 지저분해지지 않게)."""
+    if os.path.exists(meta_path):
+        g = re.search(r"guid: (\w+)", open(meta_path, encoding="utf-8").read())
+        if g: return g.group(1)
+    return uuid.uuid4().hex
+
+
 def install(rel, im):
     dst = os.path.join(GAME, rel + ".png"); os.makedirs(os.path.dirname(dst), exist_ok=True); im.save(dst)
     m = open(os.path.join(UB.UI, rel + ".png.meta"), encoding="utf-8").read()
-    m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, m, 1).replace("spritePixelsToUnits: 100", "spritePixelsToUnits: 200")
+    m = re.sub(r"guid: \w+", "guid: " + guid_for(dst + ".meta"), m, 1).replace("spritePixelsToUnits: 100", "spritePixelsToUnits: 200")
     open(dst + ".meta", "w", encoding="utf-8", newline="\n").write(m)
     # 폴더 meta
     d = os.path.dirname(dst)

@@ -57,10 +57,15 @@ def frames(n):
     for i, f in enumerate(out): big.paste(f.convert("RGB"), (i * TW, 0))
     pal = big.quantize(NCOL, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE)
     res = []
-    for f in out:
+    for i, f in enumerate(out):
         a = np.asarray(f).astype(float)
         q = np.asarray(f.convert("RGB").quantize(palette=pal, dither=Image.Dither.NONE).convert("RGB"))
         al = ALV[np.abs(a[..., 3:4] - ALV[None, None]).argmin(-1)]
+        if not n.startswith("tel"):
+            # 11-29 플레이 확인: GPT는 반투명을 못 그려서 보호막 등이 용사를 덮음 -> 옛 그림이 반투명이던 자리는 옛 투명도로 낮춤
+            oa = np.asarray(old[i].resize((TW, TH), Image.NEAREST))[..., 3].astype(float)
+            semi = (oa > 0) & (oa < 200)
+            L2 = np.array([40, 80, 120, 160, 200.]); al = np.where(semi, np.minimum(al, L2[np.abs(oa[..., None] - L2[None, None]).argmin(-1)]), al)
         res.append(Image.fromarray(np.dstack([q, al]).astype(np.uint8), "RGBA"))
     return res
 
@@ -80,6 +85,14 @@ def compare(items, path):
     o.save(path); return path
 
 
+def guid_for(meta_path):
+    """이미 깔린 .meta 가 있으면 그 guid 를 그대로(다시 뽑을 때 guid 가 바뀌어 변경 내역이 지저분해지지 않게)."""
+    if os.path.exists(meta_path):
+        g = re.search(r"guid: (\w+)", open(meta_path, encoding="utf-8").read())
+        if g: return g.group(1)
+    return uuid.uuid4().hex
+
+
 def install(n, fs):
     dst = os.path.join(GAME, n); os.makedirs(dst, exist_ok=True)
     if not os.path.exists(GAME + ".meta"):
@@ -92,7 +105,7 @@ def install(n, fs):
         f.save(os.path.join(dst, f"{i}.png"))
         m = open(os.path.join(FB.FX, n, f"{i}.png.meta"), encoding="utf-8").read()
         ppu = float(re.search(r"spritePixelsToUnits: ([\d.]+)", m).group(1))
-        m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, m, 1)
+        m = re.sub(r"guid: \w+", "guid: " + guid_for(os.path.join(dst, f"{i}.png.meta")), m, 1)
         m = re.sub(r"spritePixelsToUnits: [\d.]+", f"spritePixelsToUnits: {ppu * K:g}", m)
         m = re.sub(r"spritePivot: \{x: ([\d.]+), y: ([\d.]+)\}", lambda mm: mm.group(0), m)
         open(os.path.join(dst, f"{i}.png.meta"), "w", encoding="utf-8", newline="\n").write(m)

@@ -170,12 +170,20 @@ def folder_meta(d):
         d = os.path.dirname(d)
 
 
+def guid_for(meta_path):
+    """이미 깔린 .meta 가 있으면 그 guid 를 그대로(다시 뽑을 때 guid 가 바뀌어 변경 내역이 지저분해지지 않게)."""
+    if os.path.exists(meta_path):
+        g = re.search(r"guid: (\w+)", open(meta_path, encoding="utf-8").read())
+        if g: return g.group(1)
+    return uuid.uuid4().hex
+
+
 def write(dst_rel, im, src_meta, mult):
     dst = os.path.join(RES, dst_rel + ".png"); os.makedirs(os.path.dirname(dst), exist_ok=True); folder_meta(os.path.dirname(dst))
     im.save(dst)
     m = open(src_meta, encoding="utf-8").read()
     ppu = float(re.search(r"spritePixelsToUnits: ([\d.]+)", m).group(1))
-    m = re.sub(r"guid: \w+", "guid: " + uuid.uuid4().hex, m, 1)
+    m = re.sub(r"guid: \w+", "guid: " + guid_for(dst + ".meta"), m, 1)
     m = re.sub(r"spritePixelsToUnits: [\d.]+", f"spritePixelsToUnits: {ppu * mult:g}", m)
     m = re.sub(r"spriteBorder: \{x: (\d+), y: (\d+), z: (\d+), w: (\d+)\}",
                lambda b: "spriteBorder: {x: %d, y: %d, z: %d, w: %d}" % tuple(round(int(v) * mult) for v in b.groups()), m)
