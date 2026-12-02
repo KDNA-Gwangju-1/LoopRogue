@@ -19,7 +19,7 @@ namespace LoopRogue
         private const float RepeatDelay = 0.28f;
 
         public static readonly Vector2Int DoorCell = new Vector2Int(Width / 2, Height - 1);
-        private static readonly Vector2Int StartCell = new Vector2Int(Width / 2, 2); // 맨 아래 줄(y=0)엔 NPC 셋
+        private static readonly Vector2Int StartCell = new Vector2Int(Width / 2, 3); // 11-30 NPC 셋이 y=1로 올라가서 이름표와 안 겹치게 한 칸 위
 
         public sealed class Npc
         {
@@ -33,6 +33,26 @@ namespace LoopRogue
         }
 
         private readonly List<Npc> _npcs = new List<Npc>();
+        private static readonly Color LabelPlateColor = new Color(0.04f, 0.035f, 0.06f, 0.72f);
+        private const float LabelPlatePadX = 0.12f, LabelPlatePadY = 0.05f;
+        private readonly List<(TextMesh text, MeshRenderer renderer, SpriteRenderer plate)> _labelPlates = new List<(TextMesh, MeshRenderer, SpriteRenderer)>();
+
+        /// <summary>이름표 뒤 판을 글자 크기에 맞춘다(글자가 바뀌면 메시도 바뀌어서 매 프레임 - 이름표는 열 개 남짓).</summary>
+        private void LateUpdate()
+        {
+            foreach (var (text, renderer, plate) in _labelPlates)
+            {
+                if (text == null || plate == null)
+                    continue;
+                var empty = string.IsNullOrEmpty(text.text);
+                plate.enabled = !empty;
+                if (empty)
+                    continue;
+                var b = renderer.bounds;
+                plate.transform.position = new Vector3(b.center.x, b.center.y, text.transform.position.z + 0.01f);
+                plate.transform.localScale = new Vector3(b.size.x + LabelPlatePadX * 2f, b.size.y + LabelPlatePadY * 2f, 1f);
+            }
+        }
         private readonly HashSet<Vector2Int> _blocked = new HashSet<Vector2Int>();
         private Action _onDoor;
         /// <summary>문이 잠겼는지(튜토리얼 뒤 첫 구매 전, LobbyBootstrap) - 잠겼으면 문 칸으로 안 들어가고 OnDoorLocked만.</summary>
@@ -106,6 +126,7 @@ namespace LoopRogue
             {
                 var renderer = VisualUtil.CreateSpriteVisual(go, first, GridConstants.CellSize * SpriteScale, SortingFor(cell));
                 go.AddComponent<SpriteAnimator>().Setup(spriteSet, renderer, Color.white);
+                NpcShadow.Attach(renderer, spriteSet); // 11-30 고퀄 발밑 그림자(벽 위로는 안 비침)
             }
             else
                 VisualUtil.CreateSquareVisual(go, new Color(0.8f, 0.7f, 0.4f), GridConstants.CellSize * 0.6f, SortingFor(cell));
@@ -130,6 +151,11 @@ namespace LoopRogue
             var meshRenderer = labelGo.GetComponent<MeshRenderer>();
             meshRenderer.material = text.font.material;
             meshRenderer.sortingOrder = 50;
+            // 11-20 UI 개선(사용자 "UI 다 개선"): 흰 글자가 돌바닥 무늬와 섞여 안 읽혀서 뒤에 반투명 어두운 판(크기는 LateUpdate에서 글자에 맞춤)
+            var plateGo = new GameObject("Plate");
+            plateGo.transform.SetParent(labelGo.transform, false);
+            var plate = VisualUtil.CreateSquareVisual(plateGo, LabelPlateColor, 0f, 49);
+            _labelPlates.Add((text, meshRenderer, plate));
             return text;
         }
 
@@ -184,7 +210,7 @@ namespace LoopRogue
             var door = new GameObject("Door");
             door.transform.SetParent(transform, false);
             door.transform.position = CellWorld(DoorCell);
-            var doorSprite = Resources.Load<Sprite>("Tiles/ExitDoor") ?? Resources.Load<Sprite>("Tiles/Stairs");
+            var doorSprite = DungeonTiles.Load("ExitDoor") ?? DungeonTiles.Load("Stairs");
             if (doorSprite != null)
                 VisualUtil.CreateSpriteVisual(door, doorSprite, GridConstants.CellSize, -7);
             else

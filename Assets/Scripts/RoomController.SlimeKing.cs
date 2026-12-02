@@ -153,7 +153,7 @@ namespace LoopRogue
                 r.enabled = false;
             var blob = new GameObject("SlimeBlob");
             blob.transform.SetParent(transform, false);
-            var sprite = SpriteAnimator.FirstFrame("Boss4");
+            var sprite = SpriteAnimator.FirstFrame(EnemyActor.SlimeBlobSet); // 12-03 왕관 없는 조각
             var size = turret.transform.localScale;
             var renderer = sprite != null
                 ? VisualUtil.CreateSpriteVisual(blob, sprite, 1f, sortingOrder: 9)
