@@ -93,6 +93,7 @@ namespace LoopRogue
                 var lit = VisualUtil.PropSprite("Altar_Lit");
                 if (lit != null)
                     r.sprite = lit;
+                SpriteFlicker.Attach(go, "flicker_altar_lit"); // 12-03 불 붙은 제단 흔들림(고퀄만)
                 AddCoolLight(altar.Value); // 불 붙은 제단의 푸른빛이 둘레를 밝힌다
             }
             if (HitFeedback.Enabled)
