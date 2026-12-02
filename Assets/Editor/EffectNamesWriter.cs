@@ -30,7 +30,7 @@ namespace LoopRogue.EditorTools
                 .Distinct()
                 .OrderBy(n => n, System.StringComparer.Ordinal);
             var text = string.Join("\n", names) + "\n";
-            if (File.Exists(Output) && File.ReadAllText(Output) == text)
+            if (File.Exists(Output) && File.ReadAllText(Output).Replace("\r\n", "\n") == text) // git이 CRLF로 바꿔 꺼내도 같은 내용이면 그대로
                 return;
             File.WriteAllText(Output, text);
             AssetDatabase.ImportAsset(Output);
