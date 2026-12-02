@@ -1618,6 +1618,24 @@ namespace LoopRogue
             return false;
         }
 
+        /// <summary>12-01 고대 대시 파동 "회오리 내파" - 폭 3줄 범위에서 살아남은 몹(같은 몹은 한 번)을 길 가운데로 빨아들였다 튕겨 내는 연출. 전투는 안 건드림.</summary>
+        private void DashVortex(Vector2Int start, Vector2Int landing, Vector2Int dir)
+        {
+            var side = new Vector2Int(-dir.y, dir.x);
+            var cells = Mathf.Max(Mathf.Abs(landing.x - start.x), Mathf.Abs(landing.y - start.y));
+            var seen = new HashSet<EnemyActor>();
+            var mobs = new List<EnemyActor>();
+            for (var step = 1; step <= cells; step++)
+                for (var lane = -1; lane <= 1; lane++)
+                {
+                    var c = start + dir * step + side * lane;
+                    if (Map.IsInBounds(c) && Map.GetActorAt(c) is EnemyActor e && !e.Stats.IsDead && seen.Add(e))
+                        mobs.Add(e);
+                }
+            var center = (new Vector3(start.x, start.y, 0f) + new Vector3(landing.x, landing.y, 0f)) * (0.5f * GridConstants.CellSize);
+            HitFeedback.OnDashVortex(this, center, mobs);
+        }
+
         // ---- 특성 "표식 폭발"(대시 5 대표, 11-02 사용자) - 대시로 친 몹에 표식이 하나씩 쌓이고 Traits.DashMarkCount개가 되면 터져
         // 공격력 × Traits.DashMarkDamageRate 추가 피해(표식은 처음부터). 분신 타격도 센다(11-03 사용자 - 보스 정면이면 대시 한 번에 3개 = 바로 터짐), 파동은 안 센다. 방을 옮기면 사라진다. ----
         private readonly Dictionary<EnemyActor, int> _dashMarks = new Dictionary<EnemyActor, int>();
@@ -1742,6 +1760,9 @@ namespace LoopRogue
 
             if (clonePaths != null && DashClones(clonePaths))
                 return true;
+
+            if (Traits.Has(TraitType.DashWave) && landing != startPos && HitFeedback.HasVortex)
+                DashVortex(startPos, landing, dir);
 
             if (_dashChaining)
                 IsAimingDash = true; // 연속 대시 - Q를 다시 누를 필요 없이 방향키만(11-02 사용자). Q를 누르면 조준이 풀리고, 다른 행동을 하면 끊긴다
@@ -1921,6 +1942,7 @@ namespace LoopRogue
                 if (StrikeEnemy(enemy, offset, rate, ignoreShield: true, isSkill: true, style: AttackStyle.Spin))
                     return true;
             }
+            HitFeedback.OnSpinSnake(this, targets); // 12-01 고대 십자 "금빛 뱀" - 살아남은 몹을 한 마리씩 삼킴(그림만, 이번 회전이 뱀을 불렀을 때만)
             _whirlwindWait = 0f;
             if (Relics.Has(RelicType.Whirlwind) && WhirlwindPush(targets))
                 return true;
@@ -2010,6 +2032,8 @@ namespace LoopRogue
                 if (SpinStrikes(targets))
                     return true;
             }
+            else
+                HitFeedback.OnSpinSnake(this, targets); // 삼킬 몹이 없으면 뱀이 바로 파고든다
             return PulseWave();
         }
 

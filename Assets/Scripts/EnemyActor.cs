@@ -233,17 +233,21 @@ namespace LoopRogue
         public Vector3? WallVisualOffset { get; set; }
         public override Vector3 VisualOffset => WallVisualOffset ?? FootprintVisualOffset;
 
+        /// <summary>12-03 사용자 "분열된 슬라임 왕관 생기잖아, 왕관 지워줘" - 떨어져 나간 조각·벽 포탑은 왕관 없는 킹 그림(Sprites/Boss4Blob, uncrown.py), 없으면 Boss4.</summary>
+        public static string SlimeBlobSet => SpriteAnimator.FirstFrame("Boss4Blob") != null ? "Boss4Blob" : "Boss4";
+
         public void MarkAsSlimeTurret(EnemyActor king)
         {
             IsSlimeTurret = true;
-            var first = SpriteAnimator.FirstFrame("Boss4");
+            var set = SlimeBlobSet;
+            var first = SpriteAnimator.FirstFrame(set);
             if (first == null)
                 return;
             var ownAnim = GetComponent<SpriteAnimator>();
             if (ownAnim != null)
                 Destroy(ownAnim);
             var renderer = VisualUtil.CreateSpriteVisual(gameObject, first, GridConstants.CellSize * BossSpriteScale(4) * 2.1f / BossBodyCells, sortingOrder: 0);
-            gameObject.AddComponent<SpriteAnimator>().Setup("Boss4", renderer, BossDebrisColor(4));
+            gameObject.AddComponent<SpriteAnimator>().Setup(set, renderer, BossDebrisColor(4));
         }
         public bool IsMinion { get; private set; } // 보스가 소환한 졸개 - 골드/경험치 없음, 보스가 죽으면 같이 사라짐
         /// <summary>7층 그림자 분신 - 칼이 안 통하고(받는 피해 0), 암살자의 X자 베기에만 사라진다(RoomController.OnDiagonalTiles).</summary>

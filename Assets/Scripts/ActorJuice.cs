@@ -152,7 +152,7 @@ namespace LoopRogue
         /// <param name="stretch">공중에서 위아래로 늘이는 정도 - 점프 그림이 있으면 그림이 늘어나 있으니 약하게.</param>
         public void Hop(Vector3 from, float heightInCells, float duration, float stretch = 0.18f, float landSquish = 0.45f)
         {
-            if (_actor == null)
+            if (_actor == null || _vortexRoutine != null) // 회오리 중이면 생략 - 끝날 때 새 칸으로 맞춘다
                 return;
             if (_hopRoutine != null)
                 StopCoroutine(_hopRoutine);
@@ -197,10 +197,153 @@ namespace LoopRogue
             _spinRoutine = null;
         }
 
+        private Coroutine _vortexRoutine;
+        private float _vortexAlpha = 1f;
+
+        /// <summary>12-01 고대 대시 파동 "회오리 내파"(HitFeedback.OnDashVortex) - delay 뒤 pull초 동안 center로 나선형으로 빨려 들며 작아지고 돌고 흐려짐,
+        /// hold초 동안 안 보임(번개), outTime초 동안 포물선으로 지금 격자 자리로 튕겨 나와 착지 찌그러짐. 큰 몹(3x3)은 조금만 끌려갔다 돌아온다. 그림만 움직인다.</summary>
+        public void Vortex(Vector3 center, float delay, float pull, float hold, float outTime, float turnSign)
+        {
+            if (_actor == null)
+                return;
+            if (_vortexRoutine != null)
+            {
+                StopCoroutine(_vortexRoutine);
+                EndVortex(false);
+            }
+            if (_bumpRoutine != null) { StopCoroutine(_bumpRoutine); _bumpRoutine = null; }
+            if (_hopRoutine != null) { StopCoroutine(_hopRoutine); _hopRoutine = null; }
+            _vortexAlpha = _renderer != null ? _renderer.color.a : 1f;
+            _vortexRoutine = StartCoroutine(VortexRoutine(center, delay, pull, hold, outTime, turnSign));
+        }
+
+        private IEnumerator VortexRoutine(Vector3 center, float delay, float pull, float hold, float outTime, float sign)
+        {
+            yield return new WaitForSeconds(delay);
+            var big = _actor.IsLarge;
+            var cell = GridConstants.CellSize;
+            var start = transform.position;
+            for (var t = 0f; t < pull; t += Time.deltaTime)
+            {
+                var e = Mathf.Pow(t / pull, 2.2f); // 점점 빨라짐
+                if (big)
+                {
+                    transform.position = Vector3.Lerp(start, center, e * 0.25f);
+                    transform.localScale = _baseScale * (1f - 0.12f * e);
+                }
+                else
+                {
+                    var th = 2.4f * e * sign; // 회오리 따라 감겨 듦
+                    var d = start - center;
+                    var rot = new Vector3(d.x * Mathf.Cos(th) - d.y * Mathf.Sin(th), d.x * Mathf.Sin(th) + d.y * Mathf.Cos(th), 0f);
+                    transform.position = center + rot * (1f - e) + Vector3.up * (Mathf.Sin(Mathf.PI * e) * cell * 0.3f);
+                    transform.localScale = _baseScale * (1f - 0.55f * e);
+                    transform.rotation = Quaternion.Euler(0f, 0f, -220f * e * sign);
+                    SetAlpha(_vortexAlpha * (1f - 0.5f * e * e * e));
+                }
+                yield return null;
+            }
+            if (!big && _renderer != null)
+                _renderer.enabled = false; // 가운데에 삼켜짐 - 번개
+            var held = transform.position;
+            yield return new WaitForSeconds(hold);
+            if (_renderer != null)
+                _renderer.enabled = true;
+            SetAlpha(_vortexAlpha);
+            for (var t = 0f; t < outTime; t += Time.deltaTime)
+            {
+                var e = t / outTime;
+                var s = 1f - Mathf.Pow(1f - e, 3f); // 빨리 나갔다 느려짐
+                var to = _actor.GridWorldPosition; // 그 사이 칸을 옮겼으면 새 칸으로
+                transform.position = Vector3.Lerp(big ? held : center, to, s) + Vector3.up * (Mathf.Sin(Mathf.PI * e) * cell * (big ? 0.15f : 0.5f));
+                transform.localScale = _baseScale * (big ? 1f : 0.45f + 0.55f * s);
+                transform.rotation = big ? Quaternion.identity : Quaternion.Euler(0f, 0f, -360f * (1f - s) * sign);
+                yield return null;
+            }
+            EndVortex(true);
+        }
+
+        private void SetAlpha(float a)
+        {
+            if (_renderer == null)
+                return;
+            var c = _renderer.color;
+            c.a = a;
+            _renderer.color = c;
+        }
+
+        private void EndVortex(bool land)
+        {
+            if (_renderer != null)
+            {
+                _renderer.enabled = true;
+                SetAlpha(_vortexAlpha);
+            }
+            transform.rotation = Quaternion.identity;
+            transform.localScale = _baseScale;
+            _actor.SyncTransform();
+            _vortexRoutine = null;
+            if (land)
+                Squish(0.3f); // 착지 - 납작
+        }
+
+        /// <summary>12-01 고대 십자 회전 베기 "금빛 뱀"(HitFeedback.OnSpinSnake) - delay 뒤 suck초 동안 뱀 입(mouth)으로 빨려 들며 작아지고 버둥대다 삼켜짐(안 보임),
+        /// spitAt초(처음부터)에 hole에서 포물선으로 지금 격자 자리로 튀어나와 착지 찌그러짐. 큰 몹(3x3)은 조금 끌려가 흔들리고 안 삼켜짐. 그림만 움직인다.</summary>
+        public void Swallow(Vector3 mouth, float delay, float suck, float spitAt, Vector3 hole, float outTime, float sign)
+        {
+            if (_actor == null)
+                return;
+            if (_vortexRoutine != null)
+            {
+                StopCoroutine(_vortexRoutine);
+                EndVortex(false);
+            }
+            if (_bumpRoutine != null) { StopCoroutine(_bumpRoutine); _bumpRoutine = null; }
+            if (_hopRoutine != null) { StopCoroutine(_hopRoutine); _hopRoutine = null; }
+            _vortexAlpha = _renderer != null ? _renderer.color.a : 1f;
+            _vortexRoutine = StartCoroutine(SwallowRoutine(mouth, delay, suck, spitAt, hole, outTime, sign));
+        }
+
+        private IEnumerator SwallowRoutine(Vector3 mouth, float delay, float suck, float spitAt, Vector3 hole, float outTime, float sign)
+        {
+            yield return new WaitForSeconds(delay);
+            var big = _actor.IsLarge;
+            var cell = GridConstants.CellSize;
+            var start = transform.position;
+            for (var t = 0f; t < suck; t += Time.deltaTime)
+            {
+                var e = Mathf.Pow(t / suck, 1.6f);
+                transform.position = Vector3.Lerp(start, mouth, big ? e * 0.2f : e);
+                transform.localScale = _baseScale * (1f - (big ? 0.1f : 0.8f) * e);
+                transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * 45f) * (big ? 6f : 30f) * e * sign); // 버둥
+                yield return null;
+            }
+            if (!big && _renderer != null)
+                _renderer.enabled = false; // 삼켜짐
+            var held = transform.position;
+            var hide = spitAt - delay - suck;
+            if (hide > 0f)
+                yield return new WaitForSeconds(hide);
+            if (_renderer != null)
+                _renderer.enabled = true;
+            SetAlpha(_vortexAlpha);
+            for (var t = 0f; t < outTime; t += Time.deltaTime)
+            {
+                var e = t / outTime;
+                var s = 1f - (1f - e) * (1f - e);
+                var to = _actor.GridWorldPosition; // 그 사이 칸을 옮겼으면 새 칸으로
+                transform.position = Vector3.Lerp(big ? held : hole, to, s) + Vector3.up * (Mathf.Sin(Mathf.PI * e) * cell * (big ? 0.15f : 0.9f));
+                transform.localScale = _baseScale * (big ? 1f : 0.4f + 0.6f * s);
+                transform.rotation = big ? Quaternion.identity : Quaternion.Euler(0f, 0f, 360f * (1f - s) * sign);
+                yield return null;
+            }
+            EndVortex(true);
+        }
+
         /// <param name="duration">들이받았다 돌아오는 시간 - 없으면 BumpDuration(보스 일반 공격은 길게).</param>
         public void Bump(Vector2Int direction, float distanceInCells, float duration = 0f)
         {
-            if (_actor == null)
+            if (_actor == null || _vortexRoutine != null) // 회오리에 빨려 든 동안은 들이받기 생략(위치가 엉킨다)
                 return;
 
             if (_bumpRoutine != null)

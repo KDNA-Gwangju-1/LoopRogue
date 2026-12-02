@@ -1032,7 +1032,7 @@ namespace LoopRogue
             _room = LobbyRoom.Create(EnterDoor, StageProgress.FinalBossCleared ? Loc.T("층 선택") : Loc.F("{0}층 시작", StageProgress.CurrentStage));
             // 11-03 방을 15x10으로 넓히며 다시 배치(사용자 "NPC 배치가 이상") - 왼쪽 벽 둘, 오른쪽 벽 둘, 문 양옆 둘, 아래 줄 셋
             // (시작 칸 바로 아래가 스킬 도우미). 시작 칸 → 문(가운데 위) 세로 길은 비워 둔다.
-            const int left = 1, right = LobbyRoom.Width - 2, top = LobbyRoom.Height - 2, upper = 6, lower = 3, bottom = 0;
+            const int left = 1, right = LobbyRoom.Width - 2, top = LobbyRoom.Height - 2, upper = 6, lower = 3, bottom = 1; // 11-30 맨 아래 줄(0)은 벽에 걸쳐 보여서 한 칸 위로
             var mid = LobbyRoom.DoorCell.x;
             _room.AddNpc("LobbyGacha", new Vector2Int(left, upper), () => Loc.T("[1] 보물 상인"), FirstShopBadge, () => ShowView(LobbyView.Gacha));
             _room.AddNpc("LobbyAlchemist", new Vector2Int(left, lower), () => Loc.T("[2] 연금술사"), FirstShopBadge, () => ShowView(LobbyView.Potion));

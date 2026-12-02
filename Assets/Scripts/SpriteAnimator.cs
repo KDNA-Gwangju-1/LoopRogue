@@ -217,6 +217,46 @@ namespace LoopRogue
 
         private string _setName;
         public string SetName => _setName;
+        private GameSettings.ArtStyle _art;
+
+        // ---- 11-30 고퀄 캐릭터 색 톤(사용자 A+B 비교 후 결정) - 채도·밝기를 낮춰 어두운 바닥에서 덜 튀게. 용사도 포함(사용자 "전체적으로") ----
+        public const float ToneSaturation = 0.75f;
+        public const float ToneValue = 0.88f;
+        private static Material _toneMaterial;
+        private static bool _toneLoaded;
+        private Material _defaultMaterial;
+
+        private static Material ToneMaterial
+        {
+            get
+            {
+                if (!_toneLoaded)
+                {
+                    _toneLoaded = true;
+                    var shader = Resources.Load<Shader>("Shaders/SpriteTone");
+                    if (shader != null && shader.isSupported)
+                    {
+                        _toneMaterial = new Material(shader) { name = "SpriteTone" };
+                        _toneMaterial.SetFloat("_Saturation", ToneSaturation);
+                        _toneMaterial.SetFloat("_Value", ToneValue);
+                    }
+                }
+                return _toneMaterial;
+            }
+        }
+
+        /// <summary>고퀄 세트(…HQ 폴더를 실제로 읽는 몹·NPC·보스, 고퀄 용사 HeroHQ*)만 톤 재질, 클래식은 원래 재질.
+        /// 고퀄 용사 칼 겹은 HeroLook.UpdateHqSword 가 몸 재질을 그대로 따라 쓴다.</summary>
+        private void ApplyTone()
+        {
+            if (_renderer == null || _setName == null)
+                return;
+            if (_defaultMaterial == null)
+                _defaultMaterial = _renderer.sharedMaterial;
+            var hq = GameSettings.Art == GameSettings.ArtStyle.HighQuality && (Folder(_setName) != _setName || _setName.StartsWith("HeroHQ"));
+            var tone = hq ? ToneMaterial : null;
+            _renderer.sharedMaterial = tone != null ? tone : _defaultMaterial;
+        }
 
         // ---- 겹(11-03 장비 등급별 용사) - 몸 그림과 같은 프레임 번호로 다른 세트(무기)를 자식 그림에 그린다 ----
         private FrameSet _overlay;
@@ -288,6 +328,9 @@ namespace LoopRogue
         {
             _setName = setName;
             _set = Load(setName);
+            _art = GameSettings.Art;
+            _renderer = renderer;
+            ApplyTone();
             // 세트가 바뀌면 진행 중이던 점프·움츠림·연출 클립은 버린다 - 예전 세트 기준이라 새 세트엔 그 그림이 없을 수 있다
             // (10-28 IndexOutOfRange: 10층 기사가 슬라임 킹 점프 중에 본모습으로 돌아오며 jump[5]를 찾았다)
             _jumpUntil = -1f;
@@ -323,6 +366,13 @@ namespace LoopRogue
         {
             if (_set == null || _renderer == null || DamagePopup.Suppressed)
                 return;
+            if (_art != GameSettings.Art && _setName != null)
+            {
+                // 11-30 옵션에서 그림체를 바꾸면 이미 깔린 NPC·몹도 그 자리에서 새 그림체로(예전엔 장면을 다시 열어야 바뀜)
+                _art = GameSettings.Art;
+                _set = Load(_setName);
+                ApplyTone();
+            }
 
             if (_actor != null && !_posKnown)
             {

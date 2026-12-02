@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace LoopRogue
@@ -328,6 +329,124 @@ namespace LoopRogue
                 Mathf.Atan2(path.y, path.x) * Mathf.Rad2Deg, fps: 30f, sortingOrder: 2, speed: WaveSpeed(cells)) != null;
         }
 
+        // ---- 12-01 사용자 "이대로 하자 고대는" - 고대(6) 대시 파동 "회오리 내파": 폭 3줄 범위의 살아남은 몹 그림을 길 가운데로 나선형으로 빨아들이고
+        // (가운데 청록 회오리), 삼킨 채 번개 → 터지며 원래 칸으로 튕겨 낸다. 격자 위치·전투는 그대로, 그림만(ActorJuice.Vortex). 그림 = hq_vortex_g{등급}(바닥 겹)·
+        // hq_vortex_bolt_g{등급}(번개), 50fps로 구움(예상도 mock_gather.py와 같은 타이밍). 그림이 있는 등급만. ----
+        private const float VortexDelay = 0.10f, VortexPull = 0.55f, VortexHold = 0.30f, VortexOut = 0.30f;
+
+        public static bool HasVortex => Enabled && HeroLook.IsHq && Fx.Frames($"hq_vortex_g{HeroLook.WeaponGrade}").Length > 0;
+
+        public static void OnDashVortex(PlayerActor player, Vector3 center, IList<EnemyActor> mobs)
+        {
+            if (!HasVortex)
+                return;
+            var name = $"hq_vortex_g{HeroLook.WeaponGrade}";
+            var bolt = $"hq_vortex_bolt_g{HeroLook.WeaponGrade}";
+            var f = Fx.Frames(name);
+            Fx.Play(name, center, PlayerActor.PlayerSpriteScale * f[0].rect.width / 64f, 0f, fps: 50f, sortingOrder: -5, delay: VortexDelay); // 바닥 위, 몹 아래
+            var b = Fx.Frames(bolt);
+            if (b.Length > 0)
+                Fx.Play(bolt, center, PlayerActor.PlayerSpriteScale * b[0].rect.width / 64f, 0f, fps: 50f, sortingOrder: 8, delay: VortexDelay + VortexPull + 0.02f);
+            for (var i = 0; i < mobs.Count; i++)
+                if (mobs[i] != null && !mobs[i].Stats.IsDead)
+                    ActorJuice.Get(mobs[i]).Vortex(center, VortexDelay + i * 0.025f, VortexPull, VortexHold, VortexOut, i % 2 == 0 ? 1f : -1f);
+            player.StartCoroutine(VortexCues());
+        }
+
+        private static IEnumerator VortexCues()
+        {
+            yield return new WaitForSeconds(VortexDelay + VortexPull + 0.02f);
+            ScreenFlash.Play(new Color(0.86f, 1f, 0.98f), 0.45f, 0.08f); // 번개 - 번쩍 두 번 + 흔들림
+            CameraShake.Shake(0.06f, VortexHold);
+            yield return new WaitForSeconds(0.12f);
+            ScreenFlash.Play(new Color(0.86f, 1f, 0.98f), 0.35f, 0.06f);
+            yield return new WaitForSeconds(VortexHold - 0.14f);
+            CameraShake.Shake(0.14f, 0.14f); // 터지며 튕겨 냄
+        }
+
+        // ---- 12-01 사용자 "2.4초 걸리는 거 한 마리씩 잡아먹는" - 고대(6) 십자 회전 베기 "금빛 뱀": 청록 뱀이 솟아 용사를 감아 돌다 금빛으로 변해 고개를 쳐들고
+        // (hq_snake_g{등급}), 베기에 살아남은 몹을 위부터 시계 방향으로 한 마리씩 물어 삼킨 뒤(칸 방향별 hq_snake_bite_g{등급}_XY, X·Y = 칸 + 2), 발밑으로 파고들어
+        // (hq_snake_dive_g{등급}) 흙 충격파와 함께 산 몹을 원래 칸으로 뱉어 낸다. 베기에 죽은 몹은 안 삼킴(사용자 "죽으면 다시 뱉지는 말자").
+        // 격자 위치·전투는 그대로, 그림만(ActorJuice.Swallow). 예상도 mock_swallow.py, 굽기 bake_snake.py. 회전 그림 0.6초 제한은 안 받는다(전체 약 1.5~2.4초). ----
+        private const float SnakeIntroFps = 40f, SnakeBiteFps = 30f, SnakeDiveFps = 20f, SnakeBiteMaxTotal = 1.2f, SnakeSpitSeconds = 0.35f;
+        private static bool _snakePending;
+        private static float _snakeStart, _snakeBusyUntil;
+
+        private static bool HasSnake => HeroLook.IsHq && Fx.Frames($"hq_snake_g{HeroLook.WeaponGrade}").Length > 0;
+
+        private static float FxCells(Sprite[] frames) => PlayerActor.PlayerSpriteScale * frames[0].rect.width / 64f;
+
+        /// <summary>뱀 등장(OnSpin에서). 뱀이 아직 나와 있으면(삼연 회전 등) null - 예전 십자 그림으로.</summary>
+        private static Fx PlaySnakeIntro(PlayerActor player)
+        {
+            if (!HasSnake || Time.time < _snakeBusyUntil)
+                return null;
+            var name = $"hq_snake_g{HeroLook.WeaponGrade}";
+            var f = Fx.Frames(name);
+            var fx = Fx.Play(name, player.transform.position, FxCells(f), 0f, fps: SnakeIntroFps, sortingOrder: 7);
+            if (fx == null)
+                return null;
+            _snakePending = true;
+            _snakeStart = Time.time;
+            _snakeBusyUntil = Time.time + f.Length / SnakeIntroFps + 0.5f; // OnSpinSnake가 끝까지 늘림
+            return fx;
+        }
+
+        /// <summary>회전 베기 타격 뒤(PlayerActor.SpinStrikes) - 이번 회전이 뱀을 불렀으면 살아남은 몹을 차례로 삼키고 파고들어 뱉어 낸다.</summary>
+        public static void OnSpinSnake(PlayerActor player, List<(EnemyActor Enemy, Vector2Int Offset)> targets)
+        {
+            if (!_snakePending)
+                return;
+            _snakePending = false;
+            if (Time.time - _snakeStart > 0.2f)
+                return;
+            var g = HeroLook.WeaponGrade;
+            var center = player.transform.position;
+            var eat = new List<(EnemyActor Enemy, Vector2Int Offset, float Angle)>();
+            foreach (var (e, o) in targets)
+                if (e != null && !e.Stats.IsDead && Fx.Frames($"hq_snake_bite_g{g}_{o.x + 2}{o.y + 2}").Length > 0)
+                    eat.Add((e, o, Mathf.Repeat(Mathf.Atan2(o.x, o.y), 2f * Mathf.PI)));
+            eat.Sort((a, b) => a.Angle.CompareTo(b.Angle)); // 위부터 시계 방향
+            var intro = Fx.Frames($"hq_snake_g{g}").Length / SnakeIntroFps;
+            var biteFps = Mathf.Max(SnakeBiteFps, eat.Count * 5f / SnakeBiteMaxTotal); // 많으면 빨리 물어서 전체 길이를 묶음
+            var biteTime = 5f / biteFps;
+            var cell = GridConstants.CellSize;
+            var diveAt = intro + eat.Count * biteTime;
+            var spitAt = diveAt + 3f / SnakeDiveFps; // 파고들기 3장째 흙 충격파
+            for (var i = 0; i < eat.Count; i++)
+            {
+                var o = eat[i].Offset;
+                var name = $"hq_snake_bite_g{g}_{o.x + 2}{o.y + 2}";
+                Fx.Play(name, center, FxCells(Fx.Frames(name)), 0f, fps: biteFps, sortingOrder: 7, delay: intro + i * biteTime);
+                var mouth = center + new Vector3(o.x, o.y, 0f) * cell * 0.9f; // 그림의 물기 끝(칸 × 0.9)
+                ActorJuice.Get(eat[i].Enemy).Swallow(mouth, intro + i * biteTime, biteTime * 0.4f, spitAt + i * 0.05f, center, SnakeSpitSeconds, i % 2 == 0 ? 1f : -1f);
+            }
+            var dive = $"hq_snake_dive_g{g}";
+            var df = Fx.Frames(dive);
+            if (df.Length > 0)
+                Fx.Play(dive, center, FxCells(df), 0f, fps: SnakeDiveFps, sortingOrder: 7, delay: diveAt);
+            _snakeBusyUntil = Time.time + diveAt + df.Length / SnakeDiveFps;
+            player.StartCoroutine(SnakeCues(intro, eat.Count, biteTime, spitAt));
+        }
+
+        private static IEnumerator SnakeCues(float intro, int count, float biteTime, float spitAt)
+        {
+            var t0 = Time.time;
+            yield return new WaitForSeconds(10f / SnakeIntroFps);
+            ScreenFlash.Play(new Color(1f, 0.88f, 0.45f), 0.3f, 0.08f); // 금빛으로 변함
+            for (var i = 0; i < count; i++)
+            {
+                var wait = intro + (i + 0.4f) * biteTime - (Time.time - t0); // 무는 순간
+                if (wait > 0f)
+                    yield return new WaitForSeconds(wait);
+                CameraShake.Shake(0.05f, 0.08f);
+            }
+            var w = spitAt - (Time.time - t0);
+            if (w > 0f)
+                yield return new WaitForSeconds(w);
+            CameraShake.Shake(0.14f, 0.16f); // 파고들며 뱉어 냄
+        }
+
         /// <summary>11-09 사용자 "이펙트가 긴 스킬들 시간 줄이자" - 고퀄 베기·대시·파동 그림 최대 길이(초), 회전 베기는 따로. 넘으면 그만큼 빠르게 튼다.</summary>
         private const float HqSkillMaxSeconds = 0.45f;
         private const float HqSpinMaxSeconds = 0.6f;
@@ -437,16 +556,16 @@ namespace LoopRogue
         private static string HqVariant(string name)
         {
             var n = 1;
-            while (n < 8 && Fx.Frames($"hq_{name}_g{HeroLook.WeaponGrade}_v{n}").Length > 0)
+            while (n < 32 && Fx.Frames($"hq_{name}_g{HeroLook.WeaponGrade}_v{n}").Length > 0) // 12-01 초월 십자 20가지(원본 + _v1~_v19) - 예전 상한 8
                 n++;
             var pick = Random.Range(0, n);
             return pick == 0 ? "" : $"_v{pick}";
         }
 
         /// <summary>고퀄 스킬 그림 크기(칸) - 그림 1px = 용사 그림 1px(용사 64px = PlayerSpriteScale칸). 그림이 없으면 0.</summary>
-        private static float HqSkillCells(string name)
+        private static float HqSkillCells(string name, string variant = "") // 12-03 버전 그림마다 크기가 달라 꼬리말까지 보고 잼
         {
-            var frames = Fx.Frames($"hq_{name}_g{HeroLook.WeaponGrade}");
+            var frames = Fx.Frames($"hq_{name}_g{HeroLook.WeaponGrade}{variant}");
             return frames.Length > 0 ? PlayerActor.PlayerSpriteScale * frames[0].rect.width / 64f : 0f;
         }
 
@@ -482,21 +601,25 @@ namespace LoopRogue
             if (HeroLook.IsHq) // 11-06 고퀄: 위에서 본 회전 고리(반지름 약 1.2칸), 끝없는 회전 5x5면 5/3배. 십자 문장은 고리 + 상하좌우 2칸 속도선
             {
                 if (!wide && Relics.Has(RelicType.CrossCrest))
+                    swirl = PlaySnakeIntro(player); // 12-01 고대: 금빛 뱀(그림이 있는 등급만, 뱀이 이미 나와 있으면 아래 예전 그림)
+                if (swirl == null && !wide && Relics.Has(RelicType.CrossCrest))
                 {
                     // 11-07 Unknown: 블랙홀 폭발 모양이 매번 다르게(사용자 "자유분방하게") - 그림 hq_spin_cross_g{등급}, _v1, _v2 ... 중 무작위(위·아래 겹 같은 번호)
                     var v = HqVariant("spin_cross");
                     var crossSpeed = HqSpinSpeed("spin_cross", v);
-                    swirl = PlayHqSkill("spin_cross", player.transform.position, HqSkillCells("spin_cross"), 0f, 7, v, crossSpeed);
+                    swirl = PlayHqSkill("spin_cross", player.transform.position, HqSkillCells("spin_cross", v), 0f, 7, v, crossSpeed);
                     if (swirl != null) // 용사 아래 겹(있는 등급만 - Unknown 마름모 블랙홀)
-                        PlayHqSkill("spin_cross_under", player.transform.position, HqSkillCells("spin_cross_under"), 0f, -5, v, crossSpeed);
+                        PlayHqSkill("spin_cross_under", player.transform.position, HqSkillCells("spin_cross_under", v), 0f, -5, v, crossSpeed);
                 }
                 if (swirl == null)
                 {
                     // 11-11 영원 "시계탑 정오": 회전 베기 쓸 때마다 시침이 한 칸(1번째 = 1시 ... 12번째 = 12시, 다시 1시) - 그림 hq_spin_g{등급}_h1~h11, 12시 = 원본
                     _spinClock = _spinClock % 12 + 1;
                     var hv = _spinClock < 12 && Fx.Frames($"hq_spin_g{HeroLook.WeaponGrade}_h{_spinClock}").Length > 0 ? $"_h{_spinClock}" : "";
+                    if (hv == "" && Fx.Frames($"hq_spin_g{HeroLook.WeaponGrade}_h1").Length == 0)
+                        hv = HqVariant("spin"); // 12-03 초월: 이중 차원 베기·은하 소용돌이·공간 메아리(hq_spin_g7, _v1, _v2) 중 무작위
                     var spinSpeed = HqSpinSpeed("spin", hv);
-                    swirl = PlayHqSkill("spin", player.transform.position, HqSkillCells("spin") * (wide ? 5f / 3f : 1f), 0f, 7, hv, spinSpeed);
+                    swirl = PlayHqSkill("spin", player.transform.position, HqSkillCells("spin", hv) * (wide ? 5f / 3f : 1f), 0f, 7, hv, spinSpeed);
                     // 11-07 용사 아래 겹(hq_spin_under_g{등급}, 있는 등급만 - Unknown 블랙홀 본체·원반 뒤쪽): 용사를 가리지 않게 바닥(-10)·벽(-8) 위, 몹·용사(0~1) 아래
                     if (swirl != null)
                         PlayHqSkill("spin_under", player.transform.position, HqSkillCells("spin_under") * (wide ? 5f / 3f : 1f), 0f, -5, "", spinSpeed);

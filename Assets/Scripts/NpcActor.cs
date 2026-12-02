@@ -96,6 +96,7 @@ namespace LoopRogue
                 var spriteRenderer = VisualUtil.CreateSpriteVisual(gameObject, sprite, GridConstants.CellSize * size, sortingOrder: 1);
                 _animator = gameObject.AddComponent<SpriteAnimator>();
                 _animator.Setup(setName, spriteRenderer, BodyColor(type));
+                NpcShadow.Attach(spriteRenderer, setName); // 11-30 고퀄 발밑 그림자(벽 위로는 안 비침)
             }
             else
             {

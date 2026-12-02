@@ -151,6 +151,7 @@ namespace LoopRogue
         private static void UpdateHqSword(SpriteAnimator anim, SpriteRenderer body, SpriteRenderer weapon)
         {
             var grip = Grip(weapon);
+            weapon.sharedMaterial = grip.sharedMaterial = body.sharedMaterial; // 11-30 몸과 같은 색 톤(SpriteAnimator.ApplyTone)
             weapon.sprite = null;
             grip.sprite = null;
             var kind = anim.ShownKind;

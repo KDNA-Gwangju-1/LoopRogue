@@ -19,7 +19,7 @@ namespace LoopRogue
         private const float RepeatDelay = 0.28f;
 
         public static readonly Vector2Int DoorCell = new Vector2Int(Width / 2, Height - 1);
-        private static readonly Vector2Int StartCell = new Vector2Int(Width / 2, 2); // 맨 아래 줄(y=0)엔 NPC 셋
+        private static readonly Vector2Int StartCell = new Vector2Int(Width / 2, 3); // 11-30 NPC 셋이 y=1로 올라가서 이름표와 안 겹치게 한 칸 위
 
         public sealed class Npc
         {
@@ -126,6 +126,7 @@ namespace LoopRogue
             {
                 var renderer = VisualUtil.CreateSpriteVisual(go, first, GridConstants.CellSize * SpriteScale, SortingFor(cell));
                 go.AddComponent<SpriteAnimator>().Setup(spriteSet, renderer, Color.white);
+                NpcShadow.Attach(renderer, spriteSet); // 11-30 고퀄 발밑 그림자(벽 위로는 안 비침)
             }
             else
                 VisualUtil.CreateSquareVisual(go, new Color(0.8f, 0.7f, 0.4f), GridConstants.CellSize * 0.6f, SortingFor(cell));
