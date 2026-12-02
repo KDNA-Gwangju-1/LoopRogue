@@ -556,7 +556,7 @@ namespace LoopRogue
         private static string HqVariant(string name)
         {
             var n = 1;
-            while (n < 32 && Fx.Frames($"hq_{name}_g{HeroLook.WeaponGrade}_v{n}").Length > 0) // 12-01 초월 십자 20가지(원본 + _v1~_v19) - 예전 상한 8
+            while (n < 32 && Fx.Has($"hq_{name}_g{HeroLook.WeaponGrade}_v{n}")) // 12-01 초월 십자 20가지(원본 + _v1~_v19) - 예전 상한 8
                 n++;
             var pick = Random.Range(0, n);
             return pick == 0 ? "" : $"_v{pick}";
@@ -615,8 +615,8 @@ namespace LoopRogue
                 {
                     // 11-11 영원 "시계탑 정오": 회전 베기 쓸 때마다 시침이 한 칸(1번째 = 1시 ... 12번째 = 12시, 다시 1시) - 그림 hq_spin_g{등급}_h1~h11, 12시 = 원본
                     _spinClock = _spinClock % 12 + 1;
-                    var hv = _spinClock < 12 && Fx.Frames($"hq_spin_g{HeroLook.WeaponGrade}_h{_spinClock}").Length > 0 ? $"_h{_spinClock}" : "";
-                    if (hv == "" && Fx.Frames($"hq_spin_g{HeroLook.WeaponGrade}_h1").Length == 0)
+                    var hv = _spinClock < 12 && Fx.Has($"hq_spin_g{HeroLook.WeaponGrade}_h{_spinClock}") ? $"_h{_spinClock}" : "";
+                    if (hv == "" && !Fx.Has($"hq_spin_g{HeroLook.WeaponGrade}_h1"))
                         hv = HqVariant("spin"); // 12-03 초월: 이중 차원 베기·은하 소용돌이·공간 메아리(hq_spin_g7, _v1, _v2) 중 무작위
                     var spinSpeed = HqSpinSpeed("spin", hv);
                     swirl = PlayHqSkill("spin", player.transform.position, HqSkillCells("spin", hv) * (wide ? 5f / 3f : 1f), 0f, 7, hv, spinSpeed);

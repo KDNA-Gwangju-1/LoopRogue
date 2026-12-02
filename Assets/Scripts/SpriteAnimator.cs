@@ -539,6 +539,9 @@ namespace LoopRogue
         private static readonly string[] TilePrefixes = { "Tiles/Floor_", "Tiles/FloorDecor_", "Tiles/WallTop_", "Tiles/WallFace_" };
         private static readonly string[] TileSingles = { "Tiles/WallFace_Torch", "Tiles/Shadow_Top", "Tiles/Shadow_Left", "Tiles/Shadow_TopLeft", "Tiles/Shadow_Corner", "Backgrounds/Dungeon" };
         private static readonly List<Object> Keep = new List<Object>(); // 타일은 DungeonTiles가 나중에 읽을 때까지 내려가지 않게 붙잡아 둔다
+        // 12-03 불꽃 흔들림(고퀄만, 클래식은 폴더가 없어 바로 끝남)
+        private static readonly string[] ExtraEffects = { "flicker_wall_torch", "flicker_spirit_candle", "flicker_altar_lit" };
+        private int _warmedGrade = -1;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Begin()
@@ -564,13 +567,26 @@ namespace LoopRogue
                 jobs.Add(SpriteAnimator.WarmupAsync(set));
             foreach (var fx in Effects)
                 jobs.Add(Fx.WarmupAsync(fx));
+            foreach (var fx in ExtraEffects)
+                jobs.Add(Fx.WarmupAsync(fx));
             var next = 0;
             var running = 0;
             for (var i = 0; i < Parallel; i++)
                 StartCoroutine(Worker());
             while (next < jobs.Count || running > 0)
                 yield return null;
-            Destroy(gameObject);
+
+            // 12-03 렉 점검(사용자 "렉 걸리는 경우가 있다") - 고퀄 무기 이펙트(hq_slash·hq_spin·hq_dash·십자 버전 20가지 등)는 위 목록에 없어서
+            // 판마다 처음 쓰는 순간 그 자리에서 수십 장을 읽느라 0.1~2초 멈췄다. 지금 무기 등급 그림을 뒤에서 미리 읽고, 등급이 바뀌면 새 등급을 다시 읽는다.
+            while (true)
+            {
+                if (!DamagePopup.Suppressed && HeroLook.IsHq && HeroLook.WeaponGrade != _warmedGrade)
+                {
+                    _warmedGrade = HeroLook.WeaponGrade;
+                    yield return StartCoroutine(WarmupHeroGrade(_warmedGrade));
+                }
+                yield return new WaitForSecondsRealtime(1f);
+            }
 
             IEnumerator Worker()
             {
@@ -581,6 +597,37 @@ namespace LoopRogue
                         break; // 봇 - 그림을 안 쓴다
                     yield return StartCoroutine(jobs[next++]);
                 }
+                running--;
+            }
+        }
+
+        /// <summary>무기 등급 grade의 이펙트(이름에 "_g{등급}"이 든 것, Resources/EffectNames.txt 목록 - 에디터가 Effects 폴더가 바뀔 때마다 새로 씀)를 4개씩 나란히 미리 읽는다.</summary>
+        private IEnumerator WarmupHeroGrade(int grade)
+        {
+            var list = Resources.Load<TextAsset>("EffectNames");
+            if (list == null)
+                yield break;
+            var tag = $"_g{grade}";
+            var names = new List<string>();
+            foreach (var raw in list.text.Split('\n'))
+            {
+                var name = raw.Trim();
+                var at = name.IndexOf(tag, System.StringComparison.Ordinal);
+                if (at >= 0 && (at + tag.Length == name.Length || name[at + tag.Length] == '_'))
+                    names.Add(name);
+            }
+            var next = 0;
+            var running = 0;
+            for (var i = 0; i < Parallel; i++)
+                StartCoroutine(GradeWorker());
+            while (running > 0 || next < names.Count)
+                yield return null;
+
+            IEnumerator GradeWorker()
+            {
+                running++;
+                while (next < names.Count && !DamagePopup.Suppressed && HeroLook.WeaponGrade == grade)
+                    yield return StartCoroutine(Fx.WarmupAsync(names[next++]));
                 running--;
             }
         }

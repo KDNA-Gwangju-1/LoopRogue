@@ -179,6 +179,26 @@ namespace LoopRogue
             grip.sortingOrder = body.sortingOrder - 1;
         }
 
+        /// <summary>12-03 재봉사 미리보기용 고퀄 용사 - 고른 방어구의 남쪽 대기 첫 장 + 고른 무기의 칼(날·손잡이)과 칼막이 자리.
+        /// offset = 몸 그림 가운데에서 칼 그림 가운데까지(도트, 오른쪽·위가 +). 고퀄이 아니거나 그림이 없으면 false.</summary>
+        public static bool HqPreview(out Sprite body, out Sprite blade, out Sprite grip, out Vector2 offset, out bool behind)
+        {
+            blade = grip = null;
+            offset = Vector2.zero;
+            behind = false;
+            body = UseHq ? Resources.Load<Sprite>($"Sprites/{HqBodySet}/idle_south_0") : null;
+            if (body == null)
+                return false;
+            if (AnchorTable(HqBodySet).TryGetValue("idle_south_0", out var a))
+            {
+                blade = Sword("a", a.Angle);
+                grip = Sword("g", a.Angle);
+                offset = new Vector2(a.Pos.x - 32f, 32f - a.Pos.y);
+                behind = a.Behind;
+            }
+            return true;
+        }
+
         internal static void Apply(SpriteAnimator anim, SpriteRenderer body, SpriteRenderer weapon)
         {
             anim.Setup(BodySet, body, DebrisColor);

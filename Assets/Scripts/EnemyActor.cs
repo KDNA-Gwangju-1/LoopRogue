@@ -418,8 +418,20 @@ namespace LoopRogue
         private const float BossBodyCells = 3.2f;
         private static readonly int[] BossBodyPixels = { 36, 48, 46, 41, 46, 53, 45, 54, 57, 55 }; // 1~10층
 
-        private static float BossSpriteScale(int stage) =>
-            BossBodyCells * 64f / BossBodyPixels[Mathf.Clamp(stage, 1, BossBodyPixels.Length) - 1];
+        private static float BossSpriteScale(int stage)
+        {
+            var i = Mathf.Clamp(stage, 1, BossBodyPixels.Length) - 1;
+            var scale = BossBodyCells * 64f / BossBodyPixels[i];
+            // 12-03 사용자 "고퀄 보스가 너무 크고 범위랑 안 맞음" → "4칸 넘지 않게" - 고퀄 그림(Sprites/Boss{N}HQ)은 대기 4방향 중 가장 넓은 폭이
+            // BossMaxCells칸을 넘으면 그만큼 줄인다(1층 멧돼지 옆모습 5.7칸 → 4칸, 2·3·5층은 2~6%만, 6~10층은 그대로). 클래식은 예전 크기.
+            if (GameSettings.Art == GameSettings.ArtStyle.HighQuality && HqBossMaxPixels[i] > 0
+                && Resources.Load<Sprite>($"Sprites/Boss{stage}HQ/idle_south_0") != null)
+                scale *= Mathf.Min(1f, BossMaxCells * 64f / (HqBossMaxPixels[i] * scale));
+            return scale;
+        }
+
+        private const float BossMaxCells = 4f;
+        private static readonly int[] HqBossMaxPixels = { 64, 61, 61, 0, 60, 63, 54, 63, 62, 62 }; // 고퀄 대기 4방향 중 가장 넓은 폭/높이(64x64 캔버스, 4층 슬라임은 고퀄 없음)
 
         private static Color BossDebrisColor(int stage) => stage switch
         {
