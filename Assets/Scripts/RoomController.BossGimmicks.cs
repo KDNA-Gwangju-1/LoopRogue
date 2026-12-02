@@ -542,6 +542,8 @@ namespace LoopRogue
             go.transform.position = new Vector3(p.x * GridConstants.CellSize, p.y * GridConstants.CellSize, 0f);
             if (VisualUtil.TryCreateProp(go, sprite, -6) == null)
                 VisualUtil.CreateSquareVisual(go, fallback, GridConstants.CellSize * 0.5f, sortingOrder: -6);
+            else if (sprite == "Spirit_Candle")
+                SpriteFlicker.Attach(go, "flicker_spirit_candle"); // 12-03 6층 촛불 흔들림(고퀄만)
             _roomObjects.Add(go);
             into[p] = go;
             if (!DamagePopup.Suppressed)
@@ -569,6 +571,8 @@ namespace LoopRogue
             go.transform.position = new Vector3(p.x * GridConstants.CellSize, p.y * GridConstants.CellSize, 0f);
             if (VisualUtil.TryCreateProp(go, sprite, -7) == null)
                 VisualUtil.CreateSquareVisual(go, fallback, GridConstants.CellSize * 0.8f, sortingOrder: -7);
+            else if (sprite == "Altar_Lit")
+                SpriteFlicker.Attach(go, "flicker_altar_lit"); // 12-03 벽화의 방 제단 불꽃 흔들림(고퀄만)
             _roomObjects.Add(go);
             _wallObjects[p] = go;
             if (!DamagePopup.Suppressed)

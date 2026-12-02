@@ -1409,7 +1409,10 @@ namespace LoopRogue
                 var go = CreateTile(transform, wall, DungeonTiles.Wall(ShowsWallFace(wall), _tileRng), -8, Color.white).gameObject;
                 go.name = "Wall";
                 if (DungeonTiles.IsTorch(go.GetComponent<SpriteRenderer>().sprite))
+                {
                     _torchWalls.Add(wall);
+                    SpriteFlicker.Attach(go, "flicker_wall_torch"); // 12-03 불꽃 흔들림(고퀄만)
+                }
                 _roomObjects.Add(go);
                 _wallObjects[wall] = go;
             }
@@ -1424,7 +1427,10 @@ namespace LoopRogue
                 var cell = new Vector2Int(x, y);
                 var tile = CreateTile(transform, cell, DungeonTiles.Wall(ShowsWallFace(cell), _tileRng), -8, border);
                 if (DungeonTiles.IsTorch(tile.sprite))
+                {
                     _torchWalls.Add(cell);
+                    SpriteFlicker.Attach(tile.gameObject, "flicker_wall_torch");
+                }
                 _roomObjects.Add(tile.gameObject);
             }
             BuildWallShadows(layout); // 벽 아래·오른쪽 바닥에 그림자(RoomController.Lighting)
