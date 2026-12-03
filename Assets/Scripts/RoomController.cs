@@ -481,7 +481,7 @@ namespace LoopRogue
                 BossRush.ApplyStageSpec(def.BossStage > 0 ? def.BossStage : def.SpecStage, _player); // 보스 러시 - 그 층 기준 스펙으로(보호막 계산 전에)
             _player.OnRoomEntered(); // 갑옷 효과(보호막/불굴/응급 처치) 방마다 다시 채움
             IsInputLocked = false;
-            if (def.BossStage > 0 && !_loadCleared)
+            if (BossRush.Active && def.BossStage > 0 && !_loadCleared) // 무한 모드 보스(BossStage만 빌린다)는 본편처럼 처음부터
                 StartCoroutine(StartRushGimmick()); // 보스 러시 - 들어가자마자 기믹 컷신
             if (glitch)
                 StartGlitch(glitchTiles);
@@ -535,7 +535,7 @@ namespace LoopRogue
                 enemy.MarkAsTutorialMob(); // 골드·경험치 없음
             if (def.IsBossRoom)
                 enemy.SetupBossPatterns(def.BossPatterns, _stage);
-            if (def.IsBossRoom && def.BossStage > 0)
+            if (def.IsBossRoom && def.BossStage > 0 && BossRush.Active)
                 // 보스 러시 - 기믹 체력으로 시작. 딱 그 값이면 0.8 같은 비율은 소수점 오차로 "이하" 판정을 빗나갈 수 있어서(3층 골렘 컷신이 안 나왔다) 1 더 깎는다.
                 enemy.Stats.CurrentHealth = Mathf.Max(1f, enemy.Stats.MaxHealth * BossBrain.GimmickStartHealthRatio(def.BossStage) - 1f);
             Map.PlaceActor(enemy, pos);
@@ -2753,6 +2753,8 @@ namespace LoopRogue
                 SpawnExit();
                 if (ExitPosition.HasValue)
                     TrySpawnRoomClearNpc(); // 안내는 같은 프레임의 "출구가 열렸다" 아래 줄에 붙는다(GameHUD.ShowBanner)
+                if (Endless.Active)
+                    _loopManager.OnEndlessRoomCleared(); // 무한 모드 - 장비 파밍·확률 유물
                 if (Traits.Has(TraitType.ExploreFind) && Rng.NextDouble() < Traits.ExploreFindChance)
                 {
                     var bonus = RoomClearGold * Traits.ExploreFindGoldRooms; // 특성 "노다지"(11-02 사용자 - 일반 방 클리어 시 대량 골드)

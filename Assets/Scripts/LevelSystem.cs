@@ -245,7 +245,8 @@ namespace LoopRogue
             IsChoosingUpgrade = true;
 
             // 가중치 랜덤으로 서로 다른 3장 - 뽑힌 카드는 후보에서 빼고 다시 굴린다.
-            var pool = Pool.FindAll(o => o.IsAvailable == null || o.IsAvailable(_stats));
+            var pool = (Endless.Active ? Pool.ConvertAll(Endless.Clean) : Pool) // 무한 모드 - 손해 없는 카드
+                .FindAll(o => o.IsAvailable == null || o.IsAvailable(_stats));
             var picks = new List<UpgradeOption>();
             for (var i = 0; i < 3 && pool.Count > 0; i++)
             {
@@ -272,12 +273,28 @@ namespace LoopRogue
         /// <summary>마지막으로 카드를 고른 프레임 - 같은 숫자키가 퀵슬롯으로 한 번 더 읽히는 걸 막는다(PlayerActor).</summary>
         public int LastChoiceFrame { get; private set; } = -1;
 
+        /// <summary>레벨업 카드 대신 정해 준 카드로 한 번 고르기(무한 모드 보스 보상 특성) - 고르면 onDone. 고르는 중이면 부르지 말 것.</summary>
+        public void PresentCustomChoices(List<UpgradeOption> options, Action onDone)
+        {
+            IsChoosingUpgrade = true;
+            _customDone = onDone;
+            PlayLog.LevelUpOffered(options);
+            OnUpgradeChoicesReady?.Invoke(options);
+        }
+
+        private Action _customDone;
+
         public void ChooseUpgrade(UpgradeOption option)
         {
             LastChoiceFrame = UnityEngine.Time.frameCount;
             option.Apply(_stats);
             PlayLog.LevelUpChosen(option, Level);
             IsChoosingUpgrade = false;
+            var customDone = _customDone;
+            _customDone = null;
+            customDone?.Invoke();
+            if (IsChoosingUpgrade)
+                return; // 이어서 다른 카드(무한 모드 스킬 등)를 띄웠다
             // 고르는 사이 쌓인 경험치로 또 레벨업하거나, 미뤄둔 보너스 카드가 있으면 이어서 보여준다.
             if (TryLevelUp())
                 return;

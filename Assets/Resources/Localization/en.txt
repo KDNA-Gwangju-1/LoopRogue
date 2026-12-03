@@ -1481,3 +1481,96 @@ W/S·휠: 넘기기   A/D·탭 클릭: 칭호 탭(장착은 칭호 탭에서)   
    <color=#FFD966><b>장착 중</b></color>	   <color=#FFD966><b>Equipped</b></color>
 아직 얻은 칭호가 없다 - 업적을 달성하면 칭호를 얻는다	No titles yet - unlock achievements to earn titles
 다른 슬롯에 저장 (로비에서만)	Save to another slot (lobby only)
+  <color=#FFD24A>최고 기록!</color>	  <color=#FFD24A>New record!</color>
+무한 모드 {0}층에서 쓰러졌다{1}\n돌파한 층 {2} · 마석 +{3}\n[Enter] 로비로	Fell on Endless floor {0}{1}\nFloors cleared {2} · Mana Stones +{3}\n[Enter] To lobby
+장비 획득: {0} (장착)	Gear found: {0} (equipped)
+장비 획득: {0} → 강화 +{1}	Gear found: {0} → Enhance +{1}
+장비 획득: {0} → 강화 경험치	Gear found: {0} → Enhance EXP
+특성 · {0} {1}	Trait · {0} {1}
+무한 {0}층 · 보스 {1}   방 {2}/{3}   최고 {4}층	Endless F{0} · Boss {1}   Room {2}/{3}   Best F{4}
+어디로 들어갈까?	Where to?
+<size=13><color=#9AA0AA>무한 모드 최고 기록: {0}층</color></size>	<size=13><color=#9AA0AA>Endless best: floor {0}</color></size>
+<size=13><color=#9AA0AA>무한 모드 - 모두 같은 처음 상태로, 층마다 다른 보스. 죽으면 끝, 돌파한 층만큼 마석.</color></size>	<size=13><color=#9AA0AA>Endless - everyone starts the same, a different boss every floor. Death ends the run; earn Mana Stones per floor cleared.</color></size>
+던전 입구	Dungeon Entrance
+던전 ({0}층)	Dungeon (floor {0})
+무한 모드	Endless Mode
+그만두기	Never mind
+포기하고 로비로 (기록·마석 정산)	Give up and return to lobby (record & Mana Stones)
+무한 모드 {0}층 돌파!\n[Enter] {1}층으로	Endless floor {0} cleared!\n[Enter] To floor {1}
+두 번째 심장! 다시 뛰기 시작했다	Second Heart! It beats again
+단련	Tempered
+공격력(성장분) +8%	ATK (growth) +8%
+강건	Sturdy
+최대체력(성장분) +15%, 그만큼 회복	Max HP (growth) +15%, heal that much
+재빠른 발	Quick Feet
+대시 쿨타임 -1턴	Dash cooldown -1 turn
+흡혈 본능	Vampiric Instinct
+흡혈 +5%p	Life steal +5%p
+받는 피해 감소 +5%p	Damage reduction +5%p
+매의 눈	Hawk Eye
+치명타 확률 +8%p	Crit chance +8%p
+방을 비울 때 장비가 떨어질 확률 +15%p	Gear drop chance on room clear +15%p
+유물 감각	Relic Sense
+방을 비울 때 유물 고르기 확률 +8%p	Relic choice chance on room clear +8%p
+한숨 돌리기	Breather
+방을 비우면 최대체력 10% 추가 회복	Heal an extra 10% max HP on room clear
+결투가	Duelist
+보스에게 주는 피해 +15%	Damage to bosses +15%
+성장	Growth
+경험치 +20%	EXP +20%
+방에 들어갈 때마다 최대체력 8% 보호막	Gain a shield of 8% max HP on entering each room
+무한 특성 · {0}	Endless Trait · {0}
+무한의 모래시계	Endless Hourglass
+층을 돌파할 때마다 공격력(성장분) +{0:0}%	ATK (growth) +{0:0}% each floor cleared
+거인의 심장	Giant's Heart
+층을 돌파할 때마다 최대체력(성장분) +{0:0}%	Max HP (growth) +{0:0}% each floor cleared
+수집가의 가방	Collector's Bag
+방을 비울 때 장비가 떨어질 확률 +{0:0}%p, {1:0}% 확률로 한 등급 위	Gear drop chance on room clear +{0:0}%p, {1:0}% chance for one grade higher
+유물 나침반	Relic Compass
+방을 비울 때 유물 고르기 확률 +{0:0}%p	Relic choice chance on room clear +{0:0}%p
+피의 왕관	Blood Crown
+몹을 잡을 때마다 공격력(성장분) +{0:0.0}% - 이번 판 동안 계속 쌓인다	ATK (growth) +{0:0.0}% per kill - stacks for the whole run
+거인 사냥꾼의 증표	Giant Hunter's Mark
+보스에게 주는 피해 +{0:0}%	Damage to bosses +{0:0}%
+유리 대포	Glass Cannon
+주는 피해 +{0:0}%, 받는 피해 +{1:0}%	Damage dealt +{0:0}%, damage taken +{1:0}%
+거북 등딱지	Turtle Shell
+받는 피해 -{0:0}%, 방에 들어갈 때 최대체력 {1:0}% 보호막	Damage taken -{0:0}%, shield of {1:0}% max HP on entering a room
+전투의 열기	Battle Fever
+한 방에서 몹을 잡을 때마다 주는 피해 +{0:0}% (최대 +{1:0}%, 방마다 초기화)	Damage +{0:0}% per kill in a room (max +{1:0}%, resets each room)
+승리의 축배	Victory Toast
+방을 비우면 최대체력 {0:0}% 추가 회복	Heal an extra {0:0}% max HP on room clear
+학자의 깃펜	Scholar's Quill
+네잎클로버	Four-Leaf Clover
+치명타 확률 +{0:0}%p	Crit chance +{0:0}%p
+영혼 흡수기	Soul Siphon
+보스를 잡을 때마다 최대체력 +{0:0}%, 공격력 +{1:0}% (성장분)	Each boss kill: Max HP +{0:0}%, ATK +{1:0}% (growth)
+두 번째 심장	Second Heart
+층마다 1번, 쓰러지면 체력 {0:0}%로 다시 일어난다	Once per floor, revive at {0:0}% HP when you fall
+단두대 칼날	Guillotine Blade
+체력이 {0:0}% 이하인 일반 몹은 한 방에 처치	Normal monsters at or below {0:0}% HP die in one hit
+번개 사슬	Chain Lightning
+화염 고리	Flame Ring
+서리 폭발	Frost Nova
+치유의 빛	Healing Light
+성스러운 방패	Holy Shield
+유성 낙하	Meteor
+피의 안개	Blood Mist
+가장 가까운 몹부터 {0}마리에게 번개가 튕기며 공격력 {1:0}% 피해	Lightning bounces through {0} monsters starting from the nearest, dealing {1:0}% ATK
+주변 2칸 안의 몹 모두에게 공격력 {0:0}% 피해	Deal {0:0}% ATK to all monsters within 2 tiles
+주변 2칸 안의 몹에게 공격력 {0:0}% 피해 + {1}턴 기절	Deal {0:0}% ATK to monsters within 2 tiles + stun {1} turns
+체력을 최대체력의 {0:0}% 회복	Heal {0:0}% of max HP
+최대체력 {0:0}% 보호막	Gain a shield of {0:0}% max HP
+붙어 있는 몹 중 체력 비율이 가장 낮은 몹에게 공격력 {0:0}% 피해	Deal {0:0}% ATK to the adjacent monster with the lowest HP ratio
+6칸 안에서 체력이 가장 많은 몹 자리 3x3에 공격력 {0:0}% 피해	Deal {0:0}% ATK in a 3x3 area on the highest-HP monster within 6 tiles
+주변 2칸 안의 몹에게 공격력 {0:0}% 피해, 준 피해의 {1:0}%만큼 회복	Deal {0:0}% ATK to monsters within 2 tiles, heal {1:0}% of damage dealt
+(쿨타임 {0}턴)	(cooldown {0} turns)
+{0} 칸이 비어 있다 - 보스를 잡으면 스킬을 배울 수 있다	Slot {0} is empty - defeat a boss to learn a skill
+{0}은(는) {1}턴 뒤에 쓸 수 있다	{0} ready in {1} turns
+닿는 곳에 적이 없다	No enemies in range
+새 스킬 · {0}	New Skill · {0}
+스킬 강화 · {0}{1}	Skill Upgrade · {0}{1}
+[{0}] {1}{2} 버리고 {3}	[{0}] Replace {1}{2} with {3}
+{0} 배우지 않기	Don't learn {0}
+지금 스킬을 그대로 둔다	Keep your current skills
+빈 칸	Empty

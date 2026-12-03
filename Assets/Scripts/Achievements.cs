@@ -229,6 +229,8 @@ namespace LoopRogue
         /// <summary>조건이 있는 업적을 전부 다시 본다 - 누적 기록이 바뀌는 곳에서 부른다(가벼워서 자주 불러도 된다).</summary>
         public static void Check()
         {
+            if (Endless.Active)
+                return; // 무한 모드 - 임시 슬롯이라 업적·칭호는 본편에서만
             EnsureLoaded();
             foreach (var def in All)
                 if (def.Condition != null && !UnlockedIds.Contains(def.SteamId) && def.Condition())
@@ -238,6 +240,8 @@ namespace LoopRogue
         /// <summary>업적 달성 - 저장하고 보상을 준 뒤 알리고 스팀에도 연다. 이미 달성했으면 아무것도 안 한다.</summary>
         public static void Unlock(string steamId)
         {
+            if (Endless.Active)
+                return;
             EnsureLoaded();
             var def = All.FirstOrDefault(d => d.SteamId == steamId);
             if (def == null || !UnlockedIds.Add(steamId))

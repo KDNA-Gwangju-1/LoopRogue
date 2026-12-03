@@ -215,6 +215,13 @@ namespace LoopRogue
         }
 
         /// <summary>로비 층 선택 - 다른 층이면 그 층 처음부터(방 진행·시도 수 초기화), 같은 층이면 그대로.</summary>
+        /// <summary>무한 모드 10층 위 - 층 번호(10)는 그대로 두고 퍼즐 굴린 방·오류방·제단 같은 층 기록만 새로.</summary>
+        public static void ResetStageRecordsForEndless()
+        {
+            EnsureLoaded();
+            SetStage(_stage);
+        }
+
         public static void SelectStage(int stage)
         {
             EnsureLoaded();

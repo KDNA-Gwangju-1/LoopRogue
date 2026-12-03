@@ -33,6 +33,11 @@ namespace LoopRogue
         private int _spinCooldownMax = PlayerActor.SpinCooldownTurns;
         private int _lastDashCooldown;
         private int _lastSpinCooldown;
+        // 무한 모드 스킬 칸 Z·X
+        private HudSlot[] _endlessSlots;
+        private readonly int[] _endlessCooldownMax = new int[EndlessSkills.SlotCount];
+        private readonly int[] _lastEndlessCooldown = new int[EndlessSkills.SlotCount];
+        private readonly EndlessSkill?[] _endlessShown = new EndlessSkill?[EndlessSkills.SlotCount];
 
         // 상단 중앙 타겟 체력바 - 마지막으로 때린 적 하나만 보여준다. 그 적이 죽어서 Destroy되면
         // (Unity의 파괴된 오브젝트 == null) 자동으로 숨는다(방 전환으로 몹이 전부 지워질 때도 동일).
@@ -656,6 +661,12 @@ namespace LoopRogue
                 _progressText.text = Loc.F("튜토리얼   방 {0}/{1}", roomNumber, roomCount);
                 return;
             }
+            if (Endless.Active)
+            {
+                _progressText.text = Loc.F("무한 {0}층 · 보스 {1}   방 {2}/{3}   최고 {4}층", Endless.Floor, BossBrain.BossName(Endless.CurrentBoss),
+                    roomNumber, roomCount, Mathf.Max(Endless.Best, Endless.Floor));
+                return;
+            }
             var reward = StageProgress.RepeatRewardMultiplier;
             var rewardText = reward < 0.999f ? Loc.F("   보상 {0:0}%", reward * 100f) : string.Empty;
             // 11-20 UI 개선: "Stage 10/10 Room 1/11" 영어·한국어 섞임 → 한국어("층"·"방"). 다른 언어 번역은 그대로
@@ -717,6 +728,23 @@ namespace LoopRogue
                 : Loc.F("{0}층 클리어!\n[Enter] 로비로 이동 (다음 층 도전 가능)", stage);
 
             _victoryPanel.SetActive(true);
+        }
+
+        /// <summary>무한 모드 층 돌파·판 끝 창 - 스테이지 클리어 창을 글만 바꿔 쓴다(Enter = onContinue, 레벨업 카드가 남았으면 카드부터).</summary>
+        public void ShowFloorClear(string text, Action onContinue)
+        {
+            _onStageClearContinue = onContinue;
+            _victoryText.text = text;
+            _victoryPanel.SetActive(true);
+        }
+
+        /// <summary>무한 모드 사망 - 본편처럼 죽는 순간 연출 뒤에 결과 창(이어하기 없음).</summary>
+        public void ShowEndlessDeath(string text, Action onContinue)
+        {
+            if (AutoPlayActive || DamagePopup.Suppressed)
+                ShowFloorClear(text, onContinue);
+            else
+                StartCoroutine(DeathSequence(() => ShowFloorClear(text, onContinue)));
         }
 
         /// <summary>LoopManager.OnPlayerDied가 호출 - 선택 전까지는 RoomController.IsInputLocked가
@@ -1362,6 +1390,21 @@ namespace LoopRogue
                 UpdateSkillSlot(_dashSlot, _player.DashCooldown, ref _dashCooldownMax, ref _lastDashCooldown,
                     _player.IsAimingDash, _player.RootedTurns > 0);
             UpdateSkillSlot(_spinSlot, _player.SpinCooldown, ref _spinCooldownMax, ref _lastSpinCooldown, false, false);
+            if (_endlessSlots == null)
+                return;
+            for (var i = 0; i < _endlessSlots.Length; i++)
+            {
+                var slot = _endlessSlots[i];
+                var skill = EndlessSkills.At(i);
+                if (_endlessShown[i] != skill)
+                {
+                    _endlessShown[i] = skill;
+                    slot.SetIcon(skill.HasValue ? EndlessSkills.Icon(skill.Value) : null);
+                    _endlessCooldownMax[i] = skill.HasValue ? EndlessSkills.Cooldown(skill.Value, EndlessSkills.LevelAt(i)) : 1;
+                }
+                slot.Label.text = slot.Icon.enabled ? string.Empty : EndlessSkills.SlotLabel(i);
+                UpdateSkillSlot(slot, skill.HasValue ? EndlessSkills.CooldownAt(i) : 0, ref _endlessCooldownMax[i], ref _lastEndlessCooldown[i], false, !skill.HasValue);
+            }
         }
 
         private static void UpdateSkillSlot(HudSlot slot, int cooldown, ref int max, ref int last, bool active, bool blocked)
@@ -1405,6 +1448,17 @@ namespace LoopRogue
             GameInput.RegisterTap(_dashSlot.Rect, Key.R, () => _player != null && _player.CanAct && _player.CanDashReturn); // 되돌아오기 중엔 R
             GameInput.RegisterTap(_spinSlot.Rect, Key.E, () => _player != null && _player.CanAct);
             _spinSlot.Label.text = _spinSlot.Icon.enabled ? string.Empty : Loc.T("회전\n베기");
+            if (Endless.Active)
+            {
+                _endlessSlots = new HudSlot[EndlessSkills.SlotCount];
+                for (var i = 0; i < EndlessSkills.SlotCount; i++)
+                {
+                    _endlessSlots[i] = new HudSlot(parent, "EndlessSkillSlot" + i, bottom,
+                        new Vector2(ActionBarLayout.SkillX(2 + i), ActionBarLayout.SlotCenterY), slotSize, EndlessSkills.KeyLabel(i));
+                    var key = EndlessSkills.KeyFor(i);
+                    GameInput.RegisterTap(_endlessSlots[i].Rect, key, () => _player != null && _player.CanAct);
+                }
+            }
 
             _hpBar = new HudBar(parent, "HpBar", new Vector2(ActionBarLayout.HpBarCenterX, ActionBarLayout.HpBarBottom),
                 new Vector2(ActionBarLayout.HpBarWidth, ActionBarLayout.HpBarHeight),

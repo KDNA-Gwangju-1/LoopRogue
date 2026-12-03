@@ -358,6 +358,39 @@ namespace LoopRogue
         /// <summary>로비 문 - 10층 보스를 잡고 "그대로 계속"을 골랐으면 층 선택 창부터(11-02 사용자), 아니면 바로 지금 층.</summary>
         private void EnterDoor()
         {
+            // 12-04 무한 모드 - 문에서 본편 던전과 무한 모드 중 고른다(봇은 본편 그대로)
+            if (GameHUD.AutoPlayActive)
+            {
+                EnterStoryDungeon();
+                return;
+            }
+            var best = Endless.Best;
+            var body = Loc.T("어디로 들어갈까?") + "\n" + (best > 0
+                ? Loc.F("<size=13><color=#9AA0AA>무한 모드 최고 기록: {0}층</color></size>", best)
+                : Loc.T("<size=13><color=#9AA0AA>무한 모드 - 모두 같은 처음 상태로, 층마다 다른 보스. 죽으면 끝, 돌파한 층만큼 마석.</color></size>"));
+            NpcDialogUI.Instance.Show(Loc.T("던전 입구"), body, new[]
+            {
+                new NpcDialogUI.Choice(Loc.F("던전 ({0}층)", StageProgress.CurrentStage), () =>
+                {
+                    NpcDialogUI.Instance.Close();
+                    EnterStoryDungeon();
+                }),
+                new NpcDialogUI.Choice(Loc.T("무한 모드"), () =>
+                {
+                    NpcDialogUI.Instance.Close();
+                    Endless.Begin();
+                }),
+                new NpcDialogUI.Choice(Loc.T("그만두기"), () =>
+                {
+                    NpcDialogUI.Instance.Close();
+                    _room.StepBackFromDoor();
+                }),
+            });
+        }
+
+        /// <summary>본편 던전 - 10층 보스를 잡고 "그대로 계속"을 골랐으면 층 선택 창부터(11-02 사용자), 아니면 바로 지금 층.</summary>
+        private void EnterStoryDungeon()
+        {
             if (!StageProgress.FinalBossCleared)
             {
                 StartRun();

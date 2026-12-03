@@ -79,7 +79,7 @@ namespace LoopRogue
                 MuralTrial.GiveTorch(); // 에디터 메뉴 "벽화의 방 체험" - 몹 없는 방 1 + 제단 + 횃불
                 _roomController.LoadClearedRoom(_rooms[_roomIndex]);
             }
-            else if (!GameHUD.AutoPlayActive && !TestMap.Active && !TutorialStage.Active && !BossRush.Active && !MuralTrial.Active)
+            else if (!GameHUD.AutoPlayActive && !TestMap.Active && !TutorialStage.Active && !BossRush.Active && !MuralTrial.Active && !Endless.Active)
             {
                 _roomController.IsInputLocked = true;
                 _hud.ShowRoomSelect(stage, _rooms, 0, StartFromSelectedRoom);
@@ -92,7 +92,8 @@ namespace LoopRogue
                       && InventoryUI.LastCloseFrame != Time.frameCount // 가방을 Esc로 닫은 그 프레임에 메뉴가 바로 열리지 않게
                       && !NpcDialogUI.BlocksInput // 대화창을 Esc로 닫은 그 프레임에 메뉴가 바로 열리지 않게
                       && !GachaReveal.BlocksInput, // Unknown 벼리기 연출을 Esc로 닫은 프레임도
-                lobbyLabel: Loc.F("로비로 이동 (이번 시도 골드 {0:0}% 손실)", Relics.DeathPenaltyRate * 100f),
+                lobbyLabel: Endless.Active ? Loc.T("포기하고 로비로 (기록·마석 정산)")
+                    : Loc.F("로비로 이동 (이번 시도 골드 {0:0}% 손실)", Relics.DeathPenaltyRate * 100f),
                 goToTitle: RetreatToTitle, showLockedSave: true);
 
             Tutorial.Attach(_roomController, _player, _hud); // 첫 판 안내(봇·테스트 맵에선 안 만든다)
@@ -214,6 +215,12 @@ namespace LoopRogue
             if (BossRush.TrailerInvincible && !_player.Stats.IsDead)
                 return; // 트레일러 촬영 - 기믹 즉사(수정 폭발 등)는 죽이지 않으니 사망 처리도 없이 그대로 다음 장면으로(10-26 사용자)
             _roomController.IsInputLocked = true;
+            if (Endless.Active)
+            {
+                PlayLog.Note($"무한 모드 사망 ({Endless.Floor}층) - 원인: {DeathCause.Line}");
+                _hud.ShowEndlessDeath(Endless.ResultText(), () => Endless.End()); // 이어하기 없음 - 판 끝
+                return;
+            }
             LoopRecord.AddDeath(); // 누적 회차 - NPC 대사가 바뀐다
             PlayLog.Note($"사망 원인: {DeathCause.Line}");
             StageProgress.AddStageDeath(); // 유물 "윤회의 염주"
@@ -236,6 +243,11 @@ namespace LoopRogue
 
         private void RetreatToLobby()
         {
+            if (Endless.Active)
+            {
+                Endless.End();
+                return;
+            }
             PlayLog.Retreat("로비로");
             ApplyDeathGoldPenalty();
             Inventory.LoseAll(); // 중도 포기도 사망과 같다
@@ -245,6 +257,11 @@ namespace LoopRogue
         /// <summary>Esc 메뉴 → 타이틀. 중도 포기라 로비 이동과 같은 데스 패널티, 런 진행은 저장해서 다시 시작하면 이어진다.</summary>
         private void RetreatToTitle()
         {
+            if (Endless.Active)
+            {
+                Endless.End(toTitle: true);
+                return;
+            }
             PlayLog.Retreat("타이틀로");
             ApplyDeathGoldPenalty();
             Inventory.LoseAll();
@@ -285,6 +302,11 @@ namespace LoopRogue
         {
             _roomController.IsInputLocked = true;
             PlayLog.BossDefeated(_stage, _player);
+            if (Endless.Active)
+            {
+                OnEndlessBossDefeated();
+                return;
+            }
             StageProgress.AdvanceStage();
             if (_stage >= StageProgress.MaxStage)
             {
@@ -306,6 +328,87 @@ namespace LoopRogue
                 });
             else
                 ShowStageClear();
+        }
+
+        // ---- 무한 모드(Endless) ----
+
+        /// <summary>일반 방을 비웠다 - 장비가 떨어질 수 있고, 가끔 유물 고르기.</summary>
+        public void OnEndlessRoomCleared()
+        {
+            EndlessBoons.OnRoomCleared(_player);
+            var drop = Endless.TryDropEquipment(_player, boss: false);
+            if (drop != null)
+                _hud.ShowMessage(drop);
+            if (!Endless.RollRoomRelic())
+                return;
+            var offer = Endless.MakeRelicOffer(0);
+            if (offer == null)
+                return;
+            _roomController.IsInputLocked = true;
+            _hud.ShowRelicChoice(offer, picked =>
+            {
+                PlayLog.RelicChosen(offer, picked);
+                Relics.Acquire(picked, _player);
+                _roomController.IsInputLocked = false;
+            });
+        }
+
+        /// <summary>층 보스를 잡았다 - 장비 확정 → 유물 고르기(그 보스 전용 1 + 일반 2) → 특성 고르기(이번 판만) → 다음 층.</summary>
+        private void OnEndlessBossDefeated()
+        {
+            EndlessBoons.OnBossKilled(_player);
+            var drop = Endless.TryDropEquipment(_player, boss: true);
+            if (drop != null)
+                _hud.ShowMessage(drop);
+            var offer = Endless.MakeRelicOffer(_rooms[_roomIndex].BossStage);
+            if (offer == null)
+            {
+                OfferEndlessTrait();
+                return;
+            }
+            _hud.ShowRelicChoice(offer, picked =>
+            {
+                PlayLog.RelicChosen(offer, picked);
+                Relics.Acquire(picked, _player);
+                OfferEndlessTrait();
+            });
+        }
+
+        private void OfferEndlessTrait() => _hud.StartCoroutine(AfterCards(() =>
+        {
+            var traits = Endless.MakeTraitOffer();
+            if (traits.Count > 0)
+                _player.Levels.PresentCustomChoices(traits, OfferEndlessSkill);
+            else
+                OfferEndlessSkill();
+        }));
+
+        /// <summary>특성 다음 - 무한 스킬(새 스킬·강화) 고르기, 칸이 다 찼으면 바꿀 칸까지 → 다음 층.</summary>
+        private void OfferEndlessSkill()
+        {
+            var cards = EndlessSkills.MakeOffer(Rng);
+            if (cards.Count == 0)
+            {
+                FinishEndlessFloor();
+                return;
+            }
+            _player.Levels.PresentCustomChoices(cards, () => EndlessSkills.ResolvePending(_player.Levels, FinishEndlessFloor));
+        }
+
+        /// <summary>보스 경험치로 뜬 레벨업 카드를 다 고른 뒤에 then.</summary>
+        private System.Collections.IEnumerator AfterCards(System.Action then)
+        {
+            while (_player.Levels.IsChoosingUpgrade)
+                yield return null;
+            then();
+        }
+
+        private void FinishEndlessFloor()
+        {
+            var cleared = Endless.Floor;
+            EndlessBoons.OnFloorCleared(_player);
+            Endless.AdvanceFloor();
+            _hud.ShowFloorClear(Loc.F("무한 모드 {0}층 돌파!\n[Enter] {1}층으로", cleared, Endless.Floor), SaveProgressAndReloadMain);
         }
 
         private void ShowStageClear()

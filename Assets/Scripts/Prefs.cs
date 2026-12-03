@@ -42,11 +42,28 @@ namespace LoopRogue
         private static bool IsGlobal(string key) =>
             !key.StartsWith(Root) || key.StartsWith("LoopRogue_Opt_") || key == BuildStampKey || key.StartsWith(CurrentSlotKey);
 
+        // ---- 무한 모드 임시 슬롯(12-04, Endless) - 켜져 있는 동안 게임 저장은 전부 이 슬롯("LoopRogue_S9_X")에 읽고 쓴다.
+        // 본편 슬롯(레벨·장비·유물·특성·골드·업적 칭호)은 안 건드린다. 외형·도감·첫 판 안내·무한 모드 기록은 본편 슬롯 그대로 통과.
+        // 업적은 통과시키지 않는다 - 칭호 능력치가 붙으면 "모두 같은 시작 상태"가 깨진다(업적 달성은 Achievements에서 막는다). ----
+        public const int SandboxSlot = 9;
+
+        /// <summary>무한 모드 임시 슬롯을 쓰는 중인지.</summary>
+        public static bool Sandbox { get; set; }
+
+        private static readonly string[] SandboxPassThrough =
+        {
+            "LoopRogue_Look", "LoopRogue_Codex", "LoopRogue_Tutorial", "LoopRogue_EndlessBest", "LoopRogue_PlayTimeSeconds", "LoopRogue_GameClears",
+        };
+
+        /// <summary>key가 실제로 읽히고 쓰이는 슬롯 - 임시 슬롯이 켜져 있으면 통과 키만 본편 슬롯.</summary>
+        private static int SlotFor(string key) =>
+            Sandbox && !SandboxPassThrough.Any(key.StartsWith) ? SandboxSlot : Slot;
+
         /// <summary>slot 슬롯에서 key가 실제로 저장되는 키.</summary>
         public static string Map(string key, int slot) =>
             IsGlobal(key) || slot == 1 ? key : $"{Root}S{slot}_{key.Substring(Root.Length)}";
 
-        private static string Map(string key) => Map(key, Slot);
+        private static string Map(string key) => Map(key, SlotFor(key));
 
         // ---- 슬롯마다 쓴 키 목록(키 → 'i'/'f'/'s') ----
         private static readonly Dictionary<int, Dictionary<string, char>> Index = new Dictionary<int, Dictionary<string, char>>();
@@ -67,11 +84,12 @@ namespace LoopRogue
         {
             if (IsGlobal(key))
                 return;
-            var index = IndexOf(Slot);
+            var slot = SlotFor(key);
+            var index = IndexOf(slot);
             if (index.TryGetValue(key, out var old) && old == type)
                 return;
             index[key] = type;
-            SaveIndex(Slot);
+            SaveIndex(slot);
         }
 
         private static void SaveIndex(int slot) =>
@@ -108,13 +126,14 @@ namespace LoopRogue
         public static void DeleteKey(string key)
         {
             PlayerPrefs.DeleteKey(Map(key));
-            if (!IsGlobal(key) && IndexOf(Slot).Remove(key))
-                SaveIndex(Slot);
+            var slot = SlotFor(key);
+            if (!IsGlobal(key) && IndexOf(slot).Remove(key))
+                SaveIndex(slot);
         }
 
         /// <summary>지금 슬롯만 지운다(설정은 GameSettings.Preserve로 감싸서 부른다). 1번 슬롯은 예전 키(목록에 없는 것도 있다)라 PlayerPrefs를 통째로 지우고
-        /// 다른 슬롯·공용 키만 다시 써 넣는다.</summary>
-        public static void DeleteAll() => DeleteSlotKeys(Slot);
+        /// 다른 슬롯·공용 키만 다시 써 넣는다. 무한 모드 임시 슬롯이 켜져 있으면 임시 슬롯만.</summary>
+        public static void DeleteAll() => DeleteSlotKeys(Sandbox ? SandboxSlot : Slot);
 
         private static void DeleteSlotKeys(int slot)
         {

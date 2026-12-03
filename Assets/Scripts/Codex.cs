@@ -48,6 +48,8 @@ namespace LoopRogue
             foreach (RelicType relic in Enum.GetValues(typeof(RelicType)))
             {
                 var r = relic;
+                if (Relics.IsEndlessRelic(r))
+                    continue; // 무한 모드 전용 유물은 도감에 안 넣는다
                 var boss = Relics.IsBossRelic(r);
                 var hidden = Relics.IsHiddenRelic(r);
                 list.Add(new CodexEntry

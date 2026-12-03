@@ -483,6 +483,7 @@ namespace LoopRogue
             var shieldRate = (EquipmentEffects.Has(ItemSlot.Armor, 1) ? EquipmentEffects.RoomShieldRate : 0f) + Stats.RoomShieldCardRate; // 갑옷 효과 + 수호막 카드
             Stats.Shield = Stats.MaxHealth * shieldRate;
             _firstStrikeReady = Relics.Has(RelicType.FirstStrike); // 유물 "기습 단검"
+            EndlessBoons.OnRoomEntered(this); // 무한 모드 - 보호막(거북 등딱지·수호막), 전투의 열기 초기화
             if (EquipmentEffects.HasMemorySet)
                 Stats.BlockNextHit = true; // Unknown 세트 "기억의 벼림" - 방마다 처음 받는 피해 1번 무효
 
@@ -558,6 +559,8 @@ namespace LoopRogue
             Stats.UndyingReady = EquipmentEffects.Has(ItemSlot.Armor, 3);
             Stats.EmergencyHealReady = EquipmentEffects.Has(ItemSlot.Armor, 4);
             Stats.ReviveReady = Relics.Has(RelicType.SecondWind); // 유물 "불사조 깃털"
+            Stats.EndlessReviveReady = EndlessBoons.SecondHeartReady; // 무한 모드 유물 "두 번째 심장"(층마다)
+            EndlessSkills.ResetCooldowns();
         }
 
         // 검 "연격" - 일반 공격(방향키로 때리기) 횟수. 스킬은 안 센다.
@@ -758,7 +761,7 @@ namespace LoopRogue
                 }
                 if (puzzle.HandleKeys())
                     return; // 상자 밀기 [Z] 되돌리기 등
-                if (!puzzle.AllowsTools && (GameInput.Down(Key.Q) || GameInput.Down(Key.E) ||
+                if (!puzzle.AllowsTools && (GameInput.Down(Key.Q) || GameInput.Down(Key.E) || GameInput.Down(Key.Z) || GameInput.Down(Key.X) ||
                                             GameInput.Down(Key.Digit1) || GameInput.Down(Key.Digit2) || GameInput.Down(Key.Digit3)))
                 {
                     _room.ShowMessage(Loc.T("여기선 스킬·아이템을 쓸 수 없다"));
@@ -807,6 +810,15 @@ namespace LoopRogue
                 TryDashReturn(); // 특성 "되돌아오기"(11-02 사용자 - 예전엔 Q를 한 번 더, 이제 R)
                 return;
             }
+
+            if (Endless.Active) // 무한 모드 스킬 Z·X
+                for (var s = 0; s < EndlessSkills.SlotCount; s++)
+                    if (GameInput.Down(EndlessSkills.KeyFor(s)))
+                    {
+                        IsAimingDash = false;
+                        EndlessSkills.TryUse(this, _room, s);
+                        return;
+                    }
 
             if (GameInput.Down(Key.Q))
             {
@@ -1009,6 +1021,7 @@ namespace LoopRogue
                 * WeaponEffectMultiplier(enemy, countCombo: !isSkill)
                 * Curses.DamageDealtMultiplier // 저주 계약(분노·메마름)
                 * RunBuffs.DamageDealtMultiplier; // 방 이벤트(숫돌·피의 제단)
+            damage = EndlessBoons.AdjustDamageDealt(enemy, damage); // 무한 모드 유물·특성
             var blocked = !ignoreShield && enemy.IsShieldFront(GridPos);
             if (blocked)
             {
@@ -1333,6 +1346,7 @@ namespace LoopRogue
             Stats.Heal(Stats.MaxHealth * Stats.EffectiveKillHeal); // 처치 회복 카드(상한 36%)
             if (Relics.Has(RelicType.BloodHunter) && !enemy.NoReward && Mark(RelicType.BloodHunter)) // 유물 "흡혈귀의 송곳니" - 졸개·분열 조각은 제외
                 Stats.Heal(Stats.MaxHealth * Relics.BloodHunterHealRate);
+            EndlessBoons.OnKill(this, enemy); // 무한 모드 유물(피의 왕관·전투의 열기)
 
             // 경험치도 골드처럼 StageScaling 배율을 곱한다(몹은 스테이지마다 세지는데 경험치만
             // 고정이면 뒤로 갈수록 레벨이 안 오름). 보스 처치 경험치는 스테이지 클리어 화면보다
@@ -1536,7 +1550,8 @@ namespace LoopRogue
 
         /// <summary>대시를 쓰면 걸리는 쿨타임(장비·유물 감소 포함) - 6층 포위 폭발 간격도 이걸 기준으로 한다(BossBrain).</summary>
         public static int DashCooldownMax => Mathf.Max(1, DashCooldownTurns - EquipmentEffects.SkillCooldownReduction // 반지 "민첩"
-            - (Relics.Has(RelicType.Gale) ? Relics.GaleDashCooldownReduction : 0)); // 유물 "질풍 장화"
+            - (Relics.Has(RelicType.Gale) ? Relics.GaleDashCooldownReduction : 0) // 유물 "질풍 장화"
+            - EndlessBoons.DashCooldownCut); // 무한 특성 "재빠른 발"
 
         // ---- 특성 "되돌아오기"(11-02 사용자) - 대시 바로 다음 행동(Traits.DashReturnTurns)에 R을 누르면 대시를 시작한 자리로 돌아온다.
         // 한 턴을 쓰고, 가는 길엔 공격 없음. 시작 자리가 막혔거나 묶였으면 못 돌아온다. 다른 방(새 GridMap)으로 넘어가면 사라진다. ----
@@ -1868,6 +1883,25 @@ namespace LoopRogue
         }
 
         /// <summary>E 회전 베기 - 주변 8칸 몹 전체를 공격력의 80%로(치명타는 몹마다 따로). 주변에 몹이 없으면 false(턴 소모 없음).</summary>
+        // ---- 무한 모드 스킬(EndlessSkills)이 쓰는 한 턴 행동 ----
+        public void BeginSkillAction()
+        {
+            BeginAction();
+            PlayAttackFlash();
+        }
+
+        public void EndSkillTurn() => EndTurn();
+
+        /// <summary>스킬 피해 - 방패 무시, 흡혈 없음(회전 베기와 같은 스킬 취급). 방이 넘어갔으면 true.</summary>
+        public bool SkillStrike(EnemyActor enemy, float damageRate)
+        {
+            var d = enemy.GridPos - GridPos;
+            var dir = new Vector2Int(System.Math.Sign(d.x), System.Math.Sign(d.y));
+            if (dir == Vector2Int.zero)
+                dir = Vector2Int.up;
+            return StrikeEnemy(enemy, dir, damageRate, ignoreShield: true, isSkill: true);
+        }
+
         private bool TrySpin()
         {
             if (SpinCooldown > 0)
@@ -2147,6 +2181,7 @@ namespace LoopRogue
                 DashCooldown--;
             if (SpinCooldown > 0)
                 SpinCooldown--;
+            EndlessSkills.Tick(); // 무한 모드 스킬 쿨타임
             if (_dashReturnTurns > 0)
                 _dashReturnTurns--;
             if (_spinActive)
