@@ -158,6 +158,9 @@ namespace LoopRogue
         private int _stage;
 
         public int Stage => _stage;
+
+        /// <summary>보상(골드·경험치) 배율에 쓰는 층 - 무한 모드 보스방은 _stage가 나온 보스 층(그림·패턴용)이라 진짜 층으로.</summary>
+        public int RewardStage => Endless.Active ? StageProgress.CurrentStage : _stage;
         public IReadOnlyList<EnemyActor> Enemies => _enemies;
         public PlayerActor Player => _player;
         public string RoomName => _current?.RoomName;
@@ -643,7 +646,7 @@ namespace LoopRogue
         private static float TradeGoldMultiplier => Traits.Has(TraitType.TradeGold) ? 1f + Traits.TradeGoldBonus : 1f;
 
         public int RoomClearGold =>
-            Mathf.RoundToInt(GoldPerRoomClear * StageScaling.RewardMultiplier(_stage) * (1f + _player.Stats.EffectiveGoldBonus) * TradeGoldMultiplier);
+            Mathf.RoundToInt(GoldPerRoomClear * StageScaling.RewardMultiplier(RewardStage) * (1f + _player.Stats.EffectiveGoldBonus) * TradeGoldMultiplier);
 
         /// <summary>NPC가 볼일을 마치고 떠날 때(그림자 거래상의 계약 성립 등) - 연기 속에 사라지고 칸을 비운다.</summary>
         public void DismissNpc(NpcActor npc)
@@ -958,9 +961,18 @@ namespace LoopRogue
                 Achievements.Unlock("ACH_KNIGHT_KILL");
                 if (!enemy.KnightPatternLanded)
                     Achievements.Unlock("ACH_KNIGHT_PERFECT");
-                if (LoopRogue.Blacksmith.OnKnightDefeated())
+                var gotFragment = LoopRogue.Blacksmith.OnKnightDefeated();
+                if (gotFragment)
                     ShowMessage(Loc.F("<color=#7FE0D8>{0}</color>을 얻었다! 다음 방을 비우면 대장장이가 찾아온다", LoopRogue.Blacksmith.FragmentName));
                 var first = MemoryKnight.MarkDefeated(_stage);
+                // 12-09 스토리 막간 「잊지 못하는 자」 - 처음 잡았을 때 한 줄, 검 조각을 얻었을 때 두 줄(각각 한 번).
+                var story = new List<StoryPlayer.Line>();
+                if (first)
+                    story.AddRange(StoryPlayer.Take("M2") ?? System.Array.Empty<StoryPlayer.Line>());
+                if (gotFragment)
+                    story.AddRange(StoryPlayer.Take("M2F") ?? System.Array.Empty<StoryPlayer.Line>());
+                if (story.Count > 0)
+                    StoryPlayer.PlayLines(story, null, null);
                 var relic = !Relics.Has(RelicType.KnightMemory) && MemoryKnight.CanDropRelic(_stage);
                 ShowMessage(MemoryKnight.Say(MemoryKnight.DeathLine(relic)));
                 if (relic)
@@ -1098,7 +1110,7 @@ namespace LoopRogue
         /// <summary>오류방을 비웠다 - 골드(방 클리어 골드 × ClearGoldRooms) + 오류 조각 1개, 이 층의 오류방은 바로잡힌 걸로.</summary>
         private void FinishGlitch()
         {
-            var gold = Mathf.RoundToInt(GoldPerRoomClear * StageScaling.RewardMultiplier(_stage) * GoldBonus * GlitchRoom.ClearGoldRooms);
+            var gold = Mathf.RoundToInt(GoldPerRoomClear * StageScaling.RewardMultiplier(RewardStage) * GoldBonus * GlitchRoom.ClearGoldRooms);
             GoldWallet.Add(gold);
             var total = GlitchRoom.AddFragment();
             StageProgress.MarkGlitchCleared();
@@ -2639,7 +2651,7 @@ namespace LoopRogue
         {
             if (enemy != null && enemy.IsBoss)
                 ClearBossWindup();
-            var stageMultiplier = StageScaling.RewardMultiplier(_stage);
+            var stageMultiplier = StageScaling.RewardMultiplier(RewardStage);
             var goldBonus = GoldBonus;
             // 반복 보상 감소는 일반 몹/방 클리어에만(보스 처치는 항상 100%).
             var repeat = StageProgress.RepeatRewardMultiplier;
@@ -2733,7 +2745,7 @@ namespace LoopRogue
             if (!_current.IsBossRoom)
             {
                 var goldBonus = GoldBonus;
-                GoldWallet.Add(Mathf.RoundToInt(GoldPerRoomClear * StageScaling.RewardMultiplier(_stage) * goldBonus * StageProgress.RepeatRewardMultiplier));
+                GoldWallet.Add(Mathf.RoundToInt(GoldPerRoomClear * StageScaling.RewardMultiplier(RewardStage) * goldBonus * StageProgress.RepeatRewardMultiplier));
                 if (Relics.Has(RelicType.RegenMoss)) Relics.Mark(RelicType.RegenMoss);
                 _player.Stats.Heal(_player.Stats.MaxHealth * (RoomClearHealRate + (Relics.Has(RelicType.RegenMoss) ? Relics.RegenMossHealRate : 0f)) // + 유물 "재생의 이끼"
                                    * Curses.RoomHealMultiplier); // × 저주 "메마른 거래"

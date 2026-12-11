@@ -8,7 +8,7 @@ namespace LoopRogue
     /// 것과 같은 원칙, LoopManager.OnPlayerDied 참고). 골드/장비처럼 PlayerPrefs로 영구 저장.</summary>
     public static class StageProgress
     {
-        public const int MaxStage = 10;
+        public static int MaxStage => Demo.On ? Demo.LastStage : 10; // 체험판은 5층까지(Demo)
         public const string StageKey = "LoopRogue_CurrentStage";
         public const string AttemptsKey = "LoopRogue_StageAttempts";
         private const string RoomsClearedKey = "LoopRogue_StageRoomsCleared";

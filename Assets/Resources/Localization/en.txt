@@ -149,8 +149,8 @@ X자 베기	X Slash
 {0} 성립!	{0} sealed!
 <color=#C890FF>거래:</color> 	<color=#C890FF>Deals:</color> 
 거울 가면이 산산이 부서졌다.	The mirror mask shattered to pieces.
-가면에 비치던 얼굴들이 흩어지고, 끝없이 되풀이되던 고리가 멈췄다.	The faces reflected in the mask scattered, and the endlessly repeating loop came to a halt.
-하지만 던전은 다시 숨을 쉰다. 기록만이 남아 다음 모험가를 기다린다.	Yet the dungeon breathes again. Only the records remain, awaiting the next adventurer.
+가면에 비치던 얼굴들이 흩어졌다. 하지만 방 한가운데, 녹슨 바늘은 아직 꽂혀 있었다.	The faces reflected in the mask scattered. Yet in the middle of the room, the rusted clock hand still stood.
+바늘을 놓지 않은 손은 다시 문 앞에서 눈을 뜬다. 끊었다고 믿은 고리가, 다시 숨을 쉰다.	A hand that never let go of the clock hand wakes again at the door. The loop you believed broken breathes once more.
 고리를 끊었다	The Loop Is Broken
 {0}번째 클리어   ·   누적 사망 {1}회   ·   레벨 {2}   ·   도감 {3}/{4}	Clear #{0}   ·   Total deaths {1}   ·   Level {2}   ·   Codex {3}/{4}
 처음으로 돌아갑니다 - <color=#B9A0FF>도감</color>은 남고, 골드·장비·유물·레벨·업적·칭호는 처음부터.	Returning to the beginning - your <color=#B9A0FF>Codex</color> remains; gold, gear, relics, level, achievements and titles start over.
@@ -389,13 +389,13 @@ Q 대시는 달려들면서 한 대, E 회전 베기는 둘러싸였을 때. 쿨
 죽거나 도중에 나오면 그 시도에서 번 골드 일부를 잃어. 벌 만큼 벌었다 싶으면 보스 전에 정리하는 것도 방법이지.	Dying or leaving midway costs part of the Gold earned that attempt. Once you've earned enough, cashing out before the boss is an option.
 조언? 덜 죽게. ...농담일세. 진짜 조언은 이거야: 체력이 반 아래면 욕심내지 말게.	Advice? Die less. ...Just kidding. Real advice: below half HP, don't get greedy.
 내 조언을 다 귀담아들었다면 자네는 지금쯤 10층에 있어야 하지 않나? 허허.	If you'd heeded all my advice, shouldn't you be on Floor 10 by now? Heh heh.
-...처음으로 죽었군. 아팠나? 그 아픔을 기억해 두게. 이 고리에서 자네가 가지고 나갈 수 있는 건 그것뿐이니까.	...Your first death. Did it hurt? Remember that pain. It's the only thing you can take out of this loop.
+...처음으로 죽었군. 아팠나? 걱정 말게, 되찾은 기억은 그대로 남아 있을 걸세. 죽어서 돌아온 사람한테서는 문이 다시 안 가져가.	...Your first death. Did it hurt? Don't worry, the memories you've recovered will stay. The door takes nothing back from those who return through death.
 열 번. 이쯤 되면 다들 묻지. '왜 끝나지 않느냐'고. 답은... 아직 이르네.	Ten times. Around now, everyone asks: 'Why won't it end?' The answer... it's too early yet.
 서른 번째군. 혹시 꿈에서 같은 방을 본 적 있나? 고리가 자네 안으로 스며들고 있다는 뜻일세.	The thirtieth. Ever seen the same room in your dreams? It means the loop is seeping into you.
-쉰 번. 예전에 나도 딱 이쯤에서 세는 걸 그만뒀지. 자네는 그러지 말게. 세는 동안은 아직 자네 자신이니까.	Fifty. Long ago, I stopped counting right about here. Don't you do that. As long as you count, you're still yourself.
-백 번째 귀환이군. ...이건 비밀인데, 나도 처음엔 자네처럼 저 문으로 내려갔었네. 그리고 백 번째 죽음에서, 돌아가지 않기로 했지.	Your hundredth return. ...This is a secret, but I too once went down through that door like you. And on my hundredth death, I chose not to go back.
+쉰 번. 벽화 속 기사는 딱 이쯤에서 세는 걸 그만뒀다더군. 자네는 그러지 말게. 세는 동안은 아직 자네 자신이니까.	Fifty. They say the knight in the murals stopped counting right about here. Don't you do that. As long as you count, you're still yourself.
+백 번째 귀환이군. ...이건 비밀인데, 나는 저 문 안에 한 번도 들어가 본 적이 없네. 누군가는 바깥에 남아야 했거든.	Your hundredth return. ...This is a secret, but I've never once gone through that door. Someone had to stay outside.
 이백. 자네는 이미 나보다 멀리 왔어. 이 고리를 끊는 자가 있다면, 그건 분명 자네일세.	Two hundred. You've already come farther than I did. If anyone breaks this loop, it'll surely be you.
-...새 얼굴이군. 이 고리에 들어온 걸 환영하네. 죽어도 끝나지 않는 곳이니, 너무 겁먹지는 말게.	...A new face. Welcome to the loop. Death doesn't end things here, so don't be too scared.
+...깼구먼. 자네한텐 처음 보는 얼굴이겠지. 여긴 죽어도 끝나지 않는 곳이니, 너무 겁먹지는 말게.	...You're awake. I suppose my face is new to you. Death doesn't end things here, so don't be too scared.
 또 돌아왔군. 처음엔 다들 그렇게 쓰러진다네. 부끄러워할 것 없어.	Back again. Everyone falls like that at first. Nothing to be ashamed of.
 돌아왔나. 죽음이 끝이 아니라는 게 아직 낯설지?	You're back. Still strange that death isn't the end?
 벌써 왔나? 차 한 잔 우릴 시간도 안 됐는데.	Back already? I haven't even had time to brew a cup of tea.
@@ -411,9 +411,9 @@ Q 대시는 달려들면서 한 대, E 회전 베기는 둘러싸였을 때. 쿨
 자네가 문을 열고 들어올 때마다 바람 냄새가 조금씩 달라져. {0}번이나 돌았으니 그럴 만도 하지.	Every time you open that door, the wind smells a little different. Makes sense, after {0} loops.
 {0}번. 이젠 자네가 고리를 도는 건지, 고리가 자네를 도는 건지 모르겠군.	{0} times. I can't tell anymore if you're circling the loop or the loop is circling you.
 {0}번이나 죽었으면 몬스터들한테 밥이라도 얻어먹어야 하는 거 아닌가?	After dying {0} times, shouldn't the monsters at least buy you dinner?
-내가 젊었을 땐 말이야... 아니, 그때도 자네보단 덜 죽었네.	Back when I was young... no, even then I died less than you.
+내가 젊었을 땐 말이야... 아니, 됐네. 그땐 이 의자에 앉은 지 얼마 안 됐을 때라 문만 쳐다보고 있었지.	Back when I was young... no, never mind. I'd only just sat down in this chair back then, and all I did was stare at the door.
 {0}번. 이젠 내가 자네를 기다리고 있었다는 걸 숨기지 않겠네.	{0} times. I won't hide it anymore: I've been waiting for you.
-어서 오게. ...자네가 돌아오지 않는 날이 오면, 그게 고리가 끊긴 날이겠지.	Welcome. ...The day you don't come back will be the day the loop is broken.
+어서 오게. ...자네가 쓰러져서가 아니라 제 발로 저 문을 걸어 나오는 날, 그게 고리가 끊긴 날이겠지.	Welcome. ...The day you walk out of that door on your own feet, not after falling, will be the day the loop is broken.
 {0}번이라... 고리가 자네를 놓아주지 않는 게 아니라, 자네가 고리를 못 놓는 것 같군.	{0} times... It's not that the loop won't let you go. It seems you can't let go of the loop.
 또 왔나. 이번엔 무슨 핑계인가? 함정? 운? 아니면 그냥 실력?	Back again? What's the excuse this time? Traps? Luck? Or just skill?
 {0}층에서만 벌써 {1}번째군. 그 층 몬스터들이 자네 이름을 외웠겠어.	{1} times on Floor {0} alone. The monsters there must know your name by now.
@@ -453,7 +453,7 @@ Q 대시는 달려들면서 한 대, E 회전 베기는 둘러싸였을 때. 쿨
 {0}\n{1}{2}\n<size=13><color=#9AA0AA>내 보상은 나한테 와서 받아 가게. 죽어도 사라지지 않네.</color></size>	{0}\n{1}{2}\n<size=13><color=#9AA0AA>Come to me to claim my rewards. They don't vanish when you die.</color></size>
 이 던전은 죽어도 끝나지 않아. 쓰러지면 같은 층 입구로 돌아가지... 대신 네가 쌓은 힘은 그대로 남네. 그게 이 고리의 유일한 자비야.	This dungeon doesn't end with death. Fall, and you return to the entrance of the same floor... but the strength you've built stays. That's the loop's only mercy.
 층마다 문지기가 있네. 그 녀석을 쓰러뜨려야만 고리가 한 칸 앞으로 나아가지. 그 전엔 몇 번을 죽든 같은 층이야.	Every floor has a gatekeeper. Only by defeating it does the loop move one step forward. Until then, no matter how often you die, it's the same floor.
-깊이 내려갈수록 고리를 만든 자의 숨결이 느껴질 걸세. 나도 한때는 자네처럼 내려갔었지... 지금은 이렇게 문 앞에 남아 있지만.	The deeper you go, the more you'll feel the breath of the loop's maker. I once went down like you... now I remain here at the door.
+깊이 내려갈수록 고리를 만든 자의 숨결이 느껴질 걸세. 나는 내려가 보지 않았지만... 문 너머로 늘 그 숨소리가 들렸지.	The deeper you go, the more you'll feel the breath of the loop's maker. I never went down myself... but I've always heard that breathing through the door.
 마지막 층이군. 그 끝에서 무엇을 보든, 이 고리를 끊을 수 있는 건 자네뿐이야.	The final floor. Whatever you see at the end, only you can break this loop.
 아직 <color=#FFD966>{0}</color>이(가) 없군. 맨몸으로 내려가지 말고 뽑기 상점부터 들르게.	You don't have a <color=#FFD966>{0}</color> yet. Don't go down empty-handed; stop by the Gacha Shop first.
 뽑기권이 {0}장 있군. 뽑기 상점에서 1회 뽑기를 누르면 골드 대신 뽑기권이 먼저 쓰이네.	You have {0} Gacha Ticket(s). Single pulls at the Gacha Shop use tickets before Gold.
@@ -1062,12 +1062,12 @@ Unknown 장비 세트를 받는다	Receive the Unknown equipment set
 무릎 꿇은 기사 앞에 꺼져 가는 등불 하나가 그려져 있다.\n물감 아래 새겨진 글씨: <i>"그날, 나는 늦었다."</i>	A kneeling knight, before him a lantern burning out.\nWords carved beneath the paint: <i>"That day, I was too late."</i>
 기사가 거대한 시곗바늘을 붙잡아 거꾸로 돌리고 있다. 바늘 끝에 손이 베여 붉은 물감이 번졌다.\n<i>"한 번만 더. 딱 한 번만 더 그 순간으로."</i>	A knight grips a giant clock hand, turning it backward. His hand is cut on its tip, red paint bleeding.\n<i>"Once more. Just once more, back to that moment."</i>
 같은 문을 열고 들어가는 기사가 수십 겹으로 겹쳐 그려져 있다. 모두 같은 자세, 같은 걸음.\n<i>"몇 번째인지 세는 것을 그만두었다."</i>	A knight entering the same door, painted dozens of times over. Same pose, same stride.\n<i>"I stopped counting how many times."</i>
-기사 곁에 붕대를 감은 모험가가 서 있다. 둘은 서로를 보지 않는다.\n<i>"그는 길을 잃은 게 아니다. 나와 같은 것을 원했을 뿐."</i>	A bandaged adventurer stands beside the knight. Neither looks at the other.\n<i>"He wasn't lost. He only wanted what I wanted."</i>
+기사 곁에 붕대를 감은 모험가가 서 있다. 둘 사이로 금이 가 있고, 둘은 서로를 보지 않는다.\n<i>"같은 불 앞에서 같은 것을 잃었다. 그래서 서로를 볼 수 없었다."</i>	A bandaged adventurer stands beside the knight, a crack running between them. Neither looks at the other.\n<i>"We lost the same thing to the same fire. That is why we could not look at each other."</i>
 커다란 짐을 진 상인이 두 고리 사이의 틈으로 걸어 나가고 있다. 기사는 그 뒷모습을 바라만 본다.\n<i>"틈을 지나는 법을 그는 알았다. 나는 끝내 배우지 않았다."</i>	A merchant with a heavy pack walks out through the gap between two loops. The knight only watches him go.\n<i>"He knew how to pass through the gap. I never learned."</i>
-젊은 사내가 기사에게 등을 돌리고 문 앞에 앉아 있다. 손에는 모래시계.\n<i>"그는 나를 따라 내려오지 않았다. 대신 문을 지키겠다고 했다."</i>	A young man sits by a door, his back to the knight. An hourglass in his hand.\n<i>"He did not follow me down. He said he would guard the door instead."</i>
+기사는 계단을 내려가고, 젊은 사내는 문 앞에 남아 모래시계를 곁에 두고 앉아 있다.\n<i>"처음 보는 얼굴이었다. 그런데도 그는 내가 나올 때까지 기다리겠다고 했다."</i>	The knight descends the stairs. A young man stays by the door, seated beside an hourglass.\n<i>"His was a face I had never seen. Still, he said he would wait until I came out."</i>
 기사의 그림자가 몸에서 떨어져 나와 따로 걷는다. 그림자마다 다른 짐승의 모습이다.\n<i>"후회는 그림자를 낳고, 그림자는 문지기가 되었다."</i>	The knight's shadow peels away and walks alone. Each shadow takes the shape of a different beast.\n<i>"Regret bore shadows, and the shadows became gatekeepers."</i>
 기사가 자기 얼굴에 거울 가면을 씌우고 있다. 거울 속에는 다른 이들의 얼굴만 비친다.\n<i>"내 얼굴을 보지 않으려고 거울을 썼다. 그러자 거울은 남의 얼굴만 비추었다."</i>	The knight puts a mirror mask over his face. The mirror shows only others' faces.\n<i>"I wore a mirror so I wouldn't see my own face. Then it showed only the faces of others."</i>
-무너지는 고리 바깥, 아주 작은 등불이 하나 켜져 있다. 그 불은 꺼지지 않았다.\n<i>"고리를 끊는 방법은 하나. 그 순간이 지나가게 두는 것."</i>	Outside the crumbling loop, one tiny lantern is lit. That flame never went out.\n<i>"There is one way to break the loop. Let that moment pass."</i>
+무너지는 고리 바깥, 아주 작은 등불이 하나 켜져 있다. 고리 안의 등불은 모두 꺼져 가는데, 그 불만은 꺼지지 않았다.\n<i>"고리 밖의 불은 꺼지지 않는다. 기다리는 사람이 아직 있으니까."</i>	Outside the crumbling loop, one tiny lantern is lit. Every lantern inside the loop is burning out; only this one never went out.\n<i>"The light outside the loop does not go out. Someone is still waiting."</i>
 벽화가 비어 있다. 가운데 손바닥 자국 하나만 찍혀 있다 - 크기가 꼭 내 손만 하다.\n<i>"다음 벽화는 네가 그린다."</i>	The mural is empty. Only a single handprint in the middle - exactly the size of my hand.\n<i>"The next mural is yours to paint."</i>
 잊힌 벽화 - {0}층	Forgotten Mural - Floor {0}
 ...	...
@@ -1110,7 +1110,7 @@ Unknown 장비 세트를 받는다	Receive the Unknown equipment set
 벽 슬라임 파동 조준 중	Wall slime is aiming its wave
 포자 감염까지 {0}턴 · 감염 {1}/{2}	Spore infection in {0} turns · Infection {1}/{2}
 시간이 되감긴다...	Time rewinds...
-몬스터 가운데 혼자만 고리를 기억하는 기사. 그가 지키는 것이 문인지 기억인지는 아무도 모른다. 투구 틈의 빛은 벽화 속 꺼져 가는 등불과 같은 색이다.\n<i>"다른 놈들은 잊는다. 나는 잊지 못한다."</i>	The only monster that remembers the loop. No one knows whether he guards a door or a memory. The light in his visor is the same color as the dying lantern in the murals.\n<i>"The others forget. I cannot."</i>
+몬스터 가운데 혼자만 고리를 기억하는 기사. 그가 지키는 것이 문인지 기억인지는 아무도 모른다. 투구 틈의 빛은 제단에 붙는 푸른 불과 같은 색이다.\n<i>"다른 놈들은 잊는다. 나는 잊지 못한다."</i>	The only monster that remembers the loop. No one knows whether he guards a door or a memory. The light in his visor is the same color as the blue flame on the altars.\n<i>"The others forget. I cannot."</i>
 고리의 첫 문을 지키는 짐승. 앞만 보고 내달리는 버릇은 누구에게서 배웠을까. 쓰러진 자리에 부서진 돌기둥 조각이 남아 있다 - 어느 집 대들보처럼 보인다.\n<i>"앞만 보고 달렸다. 그래서 늦었다."</i>	The beast guarding the loop's first door. Who taught it to charge headlong, eyes only forward? Where it fell lie shards of a stone pillar - they look like the beam of someone's house.\n<i>"I ran looking only ahead. That is why I was late."</i>
 바닥을 내려칠 때마다 아래에서 무언가 무너지는 소리가 난다. 오우거는 부서진 것을 메우는 법을 모른다. 그래서 계속 부순다.\n<i>"무너진 날은 다시 메울 수 있다고 믿었다."</i>	Every time it pounds the floor, something below gives way. The ogre does not know how to mend what is broken. So it keeps breaking.\n<i>"I believed a day that collapsed could be filled in again."</i>
 가슴에 박힌 수정은 누군가의 눈물이 굳은 것이라 한다. 골렘은 그 빛을 지키려고 스스로 돌이 되었다.\n<i>"울지 않으려고 돌이 되었다. 그래도 금은 간다."</i>	They say the crystal in its chest is someone's tears, hardened. The golem turned itself to stone to guard that light.\n<i>"I became stone so I would not weep. Still, I crack."</i>
@@ -1574,3 +1574,7 @@ W/S·휠: 넘기기   A/D·탭 클릭: 칭호 탭(장착은 칭호 탭에서)   
 {0} 배우지 않기	Don't learn {0}
 지금 스킬을 그대로 둔다	Keep your current skills
 빈 칸	Empty
+유물을 하나 고르세요 (이번 판 동안)	Choose a relic (this run only)
+<b>체험판은 여기까지!</b>\n5층까지 플레이해 주셔서 고마워요.\n[Enter] 로비로	<b>That's the end of the demo!</b>\nThanks for playing through floor 5.\n[Enter] Back to lobby
+체험판 · 1~5층	Demo · Floors 1-5
+왔나, 모험가. 던전에 들어가기 전에 준비는 단단히 하게.	There you are, adventurer. Prepare well before you head into the dungeon.

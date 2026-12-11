@@ -196,6 +196,8 @@ namespace LoopRogue
             BuildBackground(canvasGo.transform);
 
             BuildLogo(canvasGo.transform);
+            if (Demo.On)
+                AddShadow(CreateLabel(canvasGo.transform, "DemoLabel", Loc.T("체험판 · 1~5층"), 22, FontStyle.Bold, new Color(1f, 0.85f, 0.4f), 70f, 400f, 32f), 2f);
 
             // 크기는 4의 배수 - 도트 그림(80x14 / 80x12 / 60x10)을 정확히 4배로.
             CreateButton(canvasGo.transform, "StartButton", StartButtonColor, -50f, 320f, 56f,

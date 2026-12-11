@@ -235,6 +235,14 @@ namespace LoopRogue
         /// <summary>마지막 방 출구를 밟았다(LoopManager.AdvanceToNextRoom) - "튜토리얼 완료" 알림 + 처음이면 골드, 잠깐 보여준 뒤 넘어간다.</summary>
         public static void Complete(RoomController room)
         {
+            // 12-09 스토리 - 처음 마칠 때 기억 0(약속)부터. 끝나거나 건너뛰면 완료 알림으로 이어 간다.
+            if (StoryPlayer.Play("S01", null, () => CompleteAfterStory(room)))
+                return;
+            CompleteAfterStory(room);
+        }
+
+        private static void CompleteAfterStory(RoomController room)
+        {
             var firstReward = Prefs.GetInt(RewardKey, 0) == 0;
             if (firstReward)
             {

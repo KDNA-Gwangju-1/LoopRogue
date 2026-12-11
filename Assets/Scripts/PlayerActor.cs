@@ -1353,7 +1353,7 @@ namespace LoopRogue
             // 먼저 들어가야 해서 NotifyEnemyDefeated(보스면 곧바로 클리어 처리)보다 앞에서 준다.
             var baseExp = enemy.NoReward ? 0 : enemy.IsBoss ? ExpPerBossKill : ExpPerKill; // 졸개·분열 조각은 경험치 없음
             var repeat = enemy.IsBoss ? 1f : StageProgress.RepeatRewardMultiplier; // 반복 보상 감소(보스는 제외)
-            Levels.AddExp(Mathf.RoundToInt(baseExp * StageScaling.RewardMultiplier(_room.Stage) * (1f + Stats.EffectiveExpBonus + Achievements.TitleExpBonus) * repeat)); // + 칭호
+            Levels.AddExp(Mathf.RoundToInt(baseExp * StageScaling.RewardMultiplier(_room.RewardStage) * (1f + Stats.EffectiveExpBonus + Achievements.TitleExpBonus) * repeat)); // + 칭호
 
             if (!enemy.IsMinion)
                 LobbyQuests.AddKill(); // 로비 안내자의 토벌 의뢰(누적 처치)

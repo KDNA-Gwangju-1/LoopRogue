@@ -359,7 +359,7 @@ namespace LoopRogue
         private void EnterDoor()
         {
             // 12-04 무한 모드 - 문에서 본편 던전과 무한 모드 중 고른다(봇은 본편 그대로)
-            if (GameHUD.AutoPlayActive)
+            if (GameHUD.AutoPlayActive || Demo.On) // 체험판은 무한 모드 없이 바로 던전
             {
                 EnterStoryDungeon();
                 return;

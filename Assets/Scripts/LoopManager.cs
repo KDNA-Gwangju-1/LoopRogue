@@ -316,6 +316,14 @@ namespace LoopRogue
             if (_roomController.NoDamageThisRoom && !BossRush.Active && !TestMap.Active)
                 Achievements.Unlock("ACH_NOHIT_" + _stage); // 층 보스 무피격
             Achievements.Check(); // 층 도달 업적
+            // 12-09 스토리 - 층 보스를 처음 잡았으면 그 층의 기억 장면(1~9층)부터. 끝나거나 건너뛰면 유물 고르기로 이어 간다.
+            if (StoryPlayer.Play(StoryScenes.ForStage(_stage), null, OfferBossRelicThenClear))
+                return;
+            OfferBossRelicThenClear();
+        }
+
+        private void OfferBossRelicThenClear()
+        {
             // 보스를 처음 잡았으면 유물부터 고른다(보스 전용 1 + 일반 2) → 고른 뒤 스테이지 클리어 창.
             var offer = Relics.MakeOffer(_stage);
             if (offer != null)
@@ -413,6 +421,13 @@ namespace LoopRogue
 
         private void ShowStageClear()
         {
+            // 체험판 마지막 층(5층) - 엔딩 대신 체험판 끝 안내 → 로비(로비 층 선택으로 다시 할 수 있다)
+            if (Demo.On && _stage >= StageProgress.MaxStage && !GameHUD.AutoPlayActive)
+            {
+                PlayLog.Note("체험판 끝 - 5층 보스 처치");
+                _hud.ShowFloorClear(Loc.T("<b>체험판은 여기까지!</b>\n5층까지 플레이해 주셔서 고마워요.\n[Enter] 로비로"), SaveProgressAndLoadLobby);
+                return;
+            }
             // 마지막 층 - 엔딩을 보여주고 처음으로(도감·이용권·고른 유물 하나만 남김). 자동 플레이 봇은 예전처럼 클리어 창으로(봇이 판 종료로 센다).
             if (_stage >= StageProgress.MaxStage && !GameHUD.AutoPlayActive)
             {

@@ -128,6 +128,8 @@ namespace LoopRogue
             var loopManager = new LoopManager();
             loopManager.Initialize(room, player, hud, rooms, stage);
             TestMap.Attach(room, player);
+            if (TutorialStage.Active)
+                StoryPlayer.Play("S00", null, null); // 12-09 스토리 프롤로그 - 처음 튜토리얼을 시작할 때 한 번
         }
 
         /// <summary>스테이지 하나 = 일반 방 10개 + 보스방 1개("방도 10개 유지해야 해, 스펙업 수단을
@@ -261,9 +263,9 @@ namespace LoopRogue
             }
 
             var bossSize = Mathf.Min(12 + (bossStage - 1) / 2, 18);
-            var (bossHp, bossAtk) = BossStats(bossStage);
-            var toFloor = StageScaling.EnemyMultiplier(stage) / StageScaling.EnemyMultiplier(bossStage) * over;
-            var bossRoom = MakeRoom($"Endless {floor} Boss", bossSize, bossSize, 1, enemyHp: bossHp * toFloor, enemyAtk: bossAtk * toFloor, isBossRoom: true);
+            // 세기는 나온 보스와 상관없이 이 층 본편 보스 세기(12-04 테스트: 1층에 8층 보스가 8층 보정을 달고 나와 체력 1302·공격력 104였다)
+            var (bossHp, bossAtk) = BossStats(stage);
+            var bossRoom = MakeRoom($"Endless {floor} Boss", bossSize, bossSize, 1, enemyHp: bossHp * over, enemyAtk: bossAtk * over, isBossRoom: true);
             bossRoom.BossPatterns = BossBrain.StagePatterns(bossStage);
             bossRoom.BossStage = bossStage;
             rooms.Add(bossRoom);

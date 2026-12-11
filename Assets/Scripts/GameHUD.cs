@@ -209,7 +209,7 @@ namespace LoopRogue
                 Destroy(child.gameObject);
             _relicCards.Clear();
 
-            var title = CreateLabel(_relicPanel.transform, Loc.T("보스 처치! 유물을 하나 고르세요 (영구 적용)"), new Vector2(10f, -45f), new Vector2(-10f, -10f));
+            var title = CreateLabel(_relicPanel.transform, Endless.Active ? Loc.T("유물을 하나 고르세요 (이번 판 동안)") : Loc.T("보스 처치! 유물을 하나 고르세요 (영구 적용)"), new Vector2(10f, -45f), new Vector2(-10f, -10f));
             title.alignment = TextAnchor.MiddleCenter;
             title.fontSize = 18;
             title.fontStyle = FontStyle.Bold;
@@ -235,7 +235,7 @@ namespace LoopRogue
                 text.rectTransform.offsetMax = Vector2.zero;
                 text.alignment = TextAnchor.MiddleCenter;
                 text.fontSize = 15;
-                text.text = $"[{i + 1}] {Relics.Name(relic)}{(Relics.IsBossRelic(relic) ? Loc.T("  (보스 전용 - 지금 아니면 못 얻음)") : "")}\n{Relics.Description(relic)}";
+                text.text = $"[{i + 1}] {Relics.Name(relic)}{(Relics.IsBossRelic(relic) && !Endless.Active ? Loc.T("  (보스 전용 - 지금 아니면 못 얻음)") : "")}\n{Relics.Description(relic)}";
 
                 // 왼쪽에 유물 그림(16x16 도트 3배) - 그림이 있으면 글자를 오른쪽으로 민다.
                 var sprite = PixelUi.Get($"UI/Relics/Relic_{relic}");
