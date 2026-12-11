@@ -83,7 +83,7 @@ namespace LoopRogue
             EndlessPerk.Vampiric => (Loc.T("흡혈 본능"), Loc.T("흡혈 +5%p"), UpgradeGrade.B, s => s.LifeStealRate += 0.05f),
             EndlessPerk.Bulwark => (Loc.T("철벽"), Loc.T("받는 피해 감소 +5%p"), UpgradeGrade.B, s => s.DamageReductionRate += 0.05f),
             EndlessPerk.KeenEye => (Loc.T("매의 눈"), Loc.T("치명타 확률 +8%p"), UpgradeGrade.B, s => s.CriticalChanceRate += 0.08f),
-            EndlessPerk.TreasureSense => (Loc.T("보물 감각"), Loc.T("방을 비울 때 장비가 떨어질 확률 +15%p"), UpgradeGrade.B, null),
+            EndlessPerk.TreasureSense => (Loc.T("장비 감각"), Loc.T("방을 비울 때 장비가 떨어질 확률 +15%p"), UpgradeGrade.B, null),
             EndlessPerk.RelicSense => (Loc.T("유물 감각"), Loc.T("방을 비울 때 유물 고르기 확률 +8%p"), UpgradeGrade.A, null),
             EndlessPerk.Breather => (Loc.T("한숨 돌리기"), Loc.T("방을 비우면 최대체력 10% 추가 회복"), UpgradeGrade.B, null),
             EndlessPerk.Duelist => (Loc.T("결투가"), Loc.T("보스에게 주는 피해 +15%"), UpgradeGrade.A, null),
