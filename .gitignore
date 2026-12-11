@@ -100,3 +100,8 @@ Screenshots/
 # 파이썬 캐시 / 버린 시안(커밋 안 함)
 __pycache__/
 Tools/SpriteGen/draw_hq_slash.py
+
+# Unity 튕김 복구 씬, 스크린샷 폴더 meta
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
+/[Aa]ssets/Screenshots.meta
