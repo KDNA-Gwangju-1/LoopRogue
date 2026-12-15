@@ -38,7 +38,12 @@ namespace LoopRogue
         private void BeginSlimeSplit(EnemyActor boss, GimmickCutscene c)
         {
             // 1) 몸을 옆으로 늘이다 가운데가 잘록해져 둘로 갈라지는 그림(Boss4/split_south_0~4) - 그림이 없으면 건너뜀
-            c.Steps.Add(() => boss.TryGetComponent<SpriteAnimator>(out var anim) && anim.PlayClip("split", 0.9f, 0.25f));
+            c.Steps.Add(() =>
+            {
+                if (HitFeedback.Enabled)
+                    SfxPlayer.PlayFile("Sounds/Gimmick/Slime_Split"); // 12-15 VARCO: 늘어나다 갈라지는 소리
+                return boss.TryGetComponent<SpriteAnimator>(out var anim) && anim.PlayClip("split", 0.9f, 0.25f);
+            });
             c.StepDelays.Add(1.15f);
             // 2) 2x2로 줄고, 떨어져 나간 조각이 포물선으로 날아가 벽에 철썩 붙는다(10-16 사용자 "벽에 붙는 것까지 컷신으로")
             c.Steps.Add(() =>
@@ -232,6 +237,8 @@ namespace LoopRogue
                     i2 = Wrap(i2 + dir); // 모퉁이는 건너뛴다(두 변에 걸쳐 앉지 않게)
             }
             SeatSlimeTurret(turret, i2);
+            if (HitFeedback.Enabled)
+                SfxPlayer.PlayFile("Sounds/Gimmick/Slime_TurretMove"); // 12-15 VARCO: 벽을 타고 미끄러짐
         }
 
         /// <summary>포탑 파동 - 벽 위 두 칸에서 방 안쪽으로 곧게(두 줄 폭) + 양 끝에서 바깥쪽 대각선 2줄, 벽이나 방 끝까지.</summary>
@@ -261,7 +268,8 @@ namespace LoopRogue
                     if (Fx.Play("slime_wave", at, 1.15f, fps: 16f, sortingOrder: 4) == null) // 포탑 전용 점액 물결(10-19) - 없으면 예전 포자를 점액색으로
                         Fx.Play("boss_ring", at, 1f, fps: 16f, sortingOrder: 4, tint: SlimeColor);
                 }
-                SfxPlayer.Play(Sfx.Slam);
+                if (!SfxPlayer.PlayFile("Sounds/Gimmick/Slime_TurretFire")) // 12-15 VARCO: 점액 뱉기
+                    SfxPlayer.Play(Sfx.Slam);
                 if (turret.TryGetComponent<SpriteAnimator>(out var shootAnim))
                     shootAnim.PlayAttack(_turretNormal);
             }

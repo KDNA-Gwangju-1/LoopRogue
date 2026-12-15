@@ -40,7 +40,10 @@ namespace LoopRogue
                 {
                     var before = _soulTargets.Count;
                     SpawnFloorProps(_soulTargets, before + 1, "Soul_Target", SoulTargetColor, boss, 2);
-                    return _soulTargets.Count > before;
+                    var placed = _soulTargets.Count > before;
+                    if (placed && HitFeedback.Enabled)
+                        SfxPlayer.PlayFile("Sounds/Gimmick/Soul_Scatter"); // 12-15 VARCO: 영혼이 흩어져 과녁으로 박힘
+                    return placed;
                 }, "soul_target_rise"));
             c.Finish = UpdateGimmickLabel; // 시작 안내는 없음(10-21 사용자 - 힌트 없이 직접 깨기, 규칙은 도감에)
             UpdateGimmickLabel();
@@ -60,7 +63,10 @@ namespace LoopRogue
                 RemoveFloorProp(_soulTargets, p, SoulTargetColor);
             }
             if (HitFeedback.Enabled && _player != null)
+            {
                 ActorJuice.Get(_player).Flash(SoulTargetColor);
+                SfxPlayer.PlayFile("Sounds/Gimmick/Soul_Break"); // 12-15 VARCO: 나무판자 부서지는 소리(파일 고르기 전엔 무음)
+            }
             if (_soulTargets.Count > 0)
             {
                 UpdateGimmickLabel();

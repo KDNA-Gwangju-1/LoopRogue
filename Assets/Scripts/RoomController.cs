@@ -1638,6 +1638,8 @@ namespace LoopRogue
                 return;
             GolemCrystalBreakCount++;
             RemoveWallObject(p); // 깨지는 연출 + 타이머·예고·숫자 정리
+            if (HitFeedback.Enabled)
+                SfxPlayer.PlayFile("Sounds/Gimmick/Golem_CrystalBreak"); // 12-15 VARCO
         }
 
         /// <summary>수정 c에서 직선으로 보이는(가운데에 벽·바위·다른 수정이 없는) 방 안 칸 전부 - 폭발 범위.</summary>
@@ -1698,18 +1700,21 @@ namespace LoopRogue
             if (exploding.Count > 0)
                 TrailerControls.Cue(TrailerCue.CrystalBlast);
             var waves = new HashSet<int>(exploding.Select(c => _crystalWave.TryGetValue(c, out var w) ? w : 0));
+            // 12-15 VARCO: 수정 폭발은 경쾌하게 깨지는 소리 한 번(여러 개가 같이 터져도) - 있으면 일반 폭발음은 끈다
+            var blastSound = exploding.Count > 0 && HitFeedback.Enabled && SfxPlayer.PlayFile("Sounds/Gimmick/Golem_Blast");
             foreach (var c in exploding)
             {
                 RemoveWallObject(c);
                 if (HitFeedback.Enabled)
                 {
                     var pos = new Vector3(c.x * GridConstants.CellSize, c.y * GridConstants.CellSize, 0f);
-                    HitFeedback.OnExplosion(pos);
+                    HitFeedback.OnExplosion(pos, sound: !blastSound);
                     CameraShake.Shake(0.45f, 0.8f);
                     if (!DamagePopup.Suppressed)
                         DeathBurst.Spawn(pos, new Color(0.55f, 1f, 1f, 0.95f), 30, GridConstants.CellSize * 4f, GridConstants.CellSize * 0.2f);
                 }
             }
+            var rubbleBroke = false;
             if (exploding.Count > 0)
                 foreach (var r in _golemRubble.ToList())
                 {
@@ -1717,7 +1722,10 @@ namespace LoopRogue
                         continue;
                     GolemRubbleBreakCount++;
                     RemoveWallObject(r);
+                    rubbleBroke = true;
                 }
+            if (rubbleBroke && HitFeedback.Enabled) // 12-15 VARCO: 바위 깨짐 - 수정 깨지는 소리와 안 뭉개지게 살짝 뒤에
+                StartCoroutine(PlayFileAfter("Sounds/Gimmick/Golem_RockBreak", 0.15f));
 
             // 남은 수정 - 숫자, 2턴 전부터 예고(바위가 방금 사라졌으면 넓어진 범위로)
             foreach (var kv in _crystalFuse.ToList())
@@ -1875,7 +1883,8 @@ namespace LoopRogue
             if (placed > 0 && HitFeedback.Enabled)
             {
                 CameraShake.Shake(0.18f, 0.35f);
-                SfxPlayer.Play(Sfx.Slam);
+                if (!SfxPlayer.PlayFile("Sounds/Gimmick/Golem_Crystal")) // 12-15 VARCO: 경쾌하게 솟는 수정
+                    SfxPlayer.Play(Sfx.Slam);
             }
             return placed;
         }
@@ -1906,6 +1915,8 @@ namespace LoopRogue
                 if (!DamagePopup.Suppressed)
                     DeathBurst.Spawn(go.transform.position, new Color(0.55f, 0.53f, 0.6f, 0.95f), 10, GridConstants.CellSize * 1.2f, GridConstants.CellSize * 0.13f);
             }
+            if (placed > 0 && HitFeedback.Enabled)
+                SfxPlayer.PlayFile("Sounds/Gimmick/Golem_Rock"); // 12-15 VARCO: 바위가 콰앙 떨어짐(여러 개라도 한 번)
             return placed;
         }
 
@@ -2128,6 +2139,7 @@ namespace LoopRogue
             {
                 CameraShake.Shake(0.3f, 0.5f); // 던전이 흔들린다
                 SfxPlayer.Play(Sfx.Slam);
+                SfxPlayer.PlayFile("Sounds/Gimmick/Ogre_Hole"); // 12-15 VARCO: 바닥이 갈라져 꺼지는 소리(강타음 위에)
             }
             UpdateOgreHoleLabel();
             if (_ogreHoles.Count >= OgreHoleCollapseCount)
@@ -2139,7 +2151,8 @@ namespace LoopRogue
                 if (HitFeedback.Enabled)
                 {
                     CameraShake.Shake(0.5f, 0.9f);
-                    SfxPlayer.Play(Sfx.Explosion);
+                    if (!SfxPlayer.PlayFile("Sounds/Gimmick/Ogre_Collapse")) // 12-15 VARCO: 콰과과광 무너짐
+                        SfxPlayer.Play(Sfx.Explosion);
                 }
                 KillPlayerInstantly();
                 return true;
@@ -2163,7 +2176,7 @@ namespace LoopRogue
                 _ogreMightStacks, (OgreMightMultiplier - 1f) * 100f, OgreMightTurns));
             if (HitFeedback.Enabled) // 발밑이 갈라지며 흙덩이가 몸으로 빨려 들고 금빛 기운이 솟는다(Effects/earth_might, 플레이어 그림과 같은 1.25칸)
                 Fx.Play("earth_might", _player.transform.position, 1.25f, fps: 14f, sortingOrder: 8);
-            if (HitFeedback.Enabled)
+            if (HitFeedback.Enabled && !SfxPlayer.PlayFile("Sounds/Gimmick/Ogre_HoleFill")) // 12-15 VARCO: 흙·돌을 쏟아 메움
                 SfxPlayer.Play(Sfx.ChestRattle);
         }
 
@@ -2437,6 +2450,7 @@ namespace LoopRogue
             if (!DamagePopup.Suppressed)
             {
                 DeathBurst.Spawn(go.transform.position, new Color(0.6f, 0.52f, 0.42f, 0.9f), 10, GridConstants.CellSize * 1.4f, GridConstants.CellSize * 0.12f);
+                SfxPlayer.PlayFile("Sounds/Gimmick/Boar_Pillars"); // 12-15 VARCO: 기둥 하나 솟을 때마다
                 var rise = pillarArt != null ? Fx.Play("pillar_rise", pos, 1f, fps: 16f, sortingOrder: -7) : null;
                 if (rise != null)
                     StartCoroutine(ShowPillarAfterRise(pillarArt, 8f / 16f));
@@ -2464,6 +2478,13 @@ namespace LoopRogue
             VisualUtil.CreateSquareVisual(go, new Color(0.45f, 0.4f, 0.35f), GridConstants.CellSize, sortingOrder: -8);
             go.transform.position = new Vector3(p.x * GridConstants.CellSize, p.y * GridConstants.CellSize, 0f);
             return go;
+        }
+
+        /// <summary>효과음 파일을 seconds초 뒤에 재생(기믹 소리를 앞 소리와 겹치지 않게 살짝 미룰 때).</summary>
+        private static IEnumerator PlayFileAfter(string resourcePath, float seconds)
+        {
+            yield return new WaitForSeconds(seconds);
+            SfxPlayer.PlayFile(resourcePath);
         }
 
         /// <summary>기둥이 땅에서 솟아오르는 연출(크기만 - 칸은 이미 막혀 있다).</summary>
@@ -2502,7 +2523,10 @@ namespace LoopRogue
             if (broke && HitFeedback.Enabled)
             {
                 CameraShake.Shake(0.35f, 0.4f);
-                SfxPlayer.Play(Sfx.Explosion);
+                if (!SfxPlayer.PlayFile("Sounds/Gimmick/Boar_PillarBreak")) // 12-15 VARCO: 멧돼지 충돌 → 기둥 부서짐
+                    SfxPlayer.Play(Sfx.Explosion);
+                if (_boarPillars.Count == 0) // 마지막 기둥 - 무적이 풀리며 멧돼지 포효(부서지는 소리와 안 뭉개지게 조금 뒤에)
+                    StartCoroutine(PlayFileAfter("Sounds/Gimmick/Boar_Unguard", 0.35f));
             }
             return broke;
         }

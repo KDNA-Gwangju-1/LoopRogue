@@ -95,7 +95,10 @@ namespace LoopRogue
                         {
                             var before = _candles.Count;
                             SpawnFloorProps(_candles, before + 1, "Spirit_Candle", new Color(0.7f, 0.9f, 1f), boss, 3);
-                            return _candles.Count > before;
+                            var lit = _candles.Count > before;
+                            if (lit && HitFeedback.Enabled)
+                                SfxPlayer.PlayFile("Sounds/Gimmick/Candle_Light"); // 12-15 VARCO: 촛불이 하나씩 켜짐(파일 고르기 전엔 무음)
+                            return lit;
                         }, "candle_light"));
                     break;
                 case 7:
@@ -160,7 +163,11 @@ namespace LoopRogue
                         cells.Add(p);
                 }
                 if (cells.Count > 0)
+                {
                     SpawnFloorProp(_mushrooms, cells[Rng.Next(cells.Count)], "Glow_Mushroom", new Color(0.6f, 1f, 0.75f));
+                    if (HitFeedback.Enabled) // 12-15 VARCO: 희망을 주는 빛버섯 - 감염 소리와 안 겹치게 살짝 뒤에
+                        StartCoroutine(PlayFileAfter("Sounds/Gimmick/Spore_Bloom", 0.35f));
+                }
             }
             if (!playerHit || !AddInfection())
                 return false;
@@ -189,6 +196,8 @@ namespace LoopRogue
             }
             if (hit.Count == 0)
                 return;
+            if (HitFeedback.Enabled)
+                SfxPlayer.PlayFile("Sounds/Gimmick/Candle_Out"); // 12-15 VARCO: 촛불 꺼짐(여러 개라도 한 번)
             TrailerControls.Cue(TrailerCue.Candle);
             if (_candles.Count == 0)
             {
@@ -243,7 +252,8 @@ namespace LoopRogue
                     if (f.TryGetComponent<SpriteRenderer>(out var fakeRenderer) && fakeRenderer.sprite != null)
                     {
                         SpriteShatter.Spawn(fakeRenderer, pieceCells: 0.32f, force: 5f);
-                        SfxPlayer.Play(Sfx.Crit);
+                        if (!SfxPlayer.PlayFile("Sounds/Gimmick/Mirror_Shatter")) // 12-15 VARCO: 거울상 깨짐(확정분)
+                            SfxPlayer.Play(Sfx.Crit);
                     }
                     else
                         Fx.Play("crystal_shatter", f.transform.position, 3.2f, fps: 14f, sortingOrder: 6);
@@ -289,6 +299,8 @@ namespace LoopRogue
                     {
                         RemoveFloorProp(_mushrooms, _player.GridPos, new Color(0.6f, 1f, 0.75f));
                         TrailerControls.Cue(TrailerCue.Mushroom);
+                        if (HitFeedback.Enabled)
+                            SfxPlayer.PlayFile("Sounds/Gimmick/Spore_Cleanse"); // 12-15 VARCO: 샤랄라 해독
                         _infection = 0;
                         _gimmickBoss.RefreshHallucinatedTelegraph(this); // 환각으로 반대로 그려진 파동 예고를 진짜로
                         AddCleanAir(_player.GridPos); // 둘레 3x3 안전지대(10-16 사용자)
@@ -400,7 +412,10 @@ namespace LoopRogue
         {
             _infection++;
             if (HitFeedback.Enabled && _player != null)
+            {
                 ActorJuice.Get(_player).Flash(new Color(0.75f, 0.45f, 1f));
+                SfxPlayer.PlayFile("Sounds/Gimmick/Spore_Infect"); // 12-15 VARCO: 무겁고 불길한 감염
+            }
             UpdateGimmickLabel();
             if (_infection < InfectionLimit)
                 return false;
@@ -615,6 +630,8 @@ namespace LoopRogue
                 _mirrorFakes.Add(fake);
                 made++;
             }
+            if (made > 0 && HitFeedback.Enabled)
+                SfxPlayer.PlayFile("Sounds/Gimmick/Mirror_Appear"); // 12-15 VARCO: 거울상 등장(확정분 - 그동안 호출이 없었음)
             return made;
         }
 
@@ -672,6 +689,8 @@ namespace LoopRogue
                 _enemies.Add(clone);
                 _clones.Add(clone);
             }
+            if (made > 0 && HitFeedback.Enabled)
+                SfxPlayer.PlayFile("Sounds/Gimmick/Clone_Appear"); // 12-15 VARCO: 그림자 분신 등장(여러 마리라도 한 번, 파일 고르기 전엔 무음)
             return made;
         }
 

@@ -126,7 +126,8 @@ namespace LoopRogue
         private IEnumerator FlashBeatMark(Vector2Int cell, bool white)
         {
             var mark = SpawnTelegraphTile(cell, white ? ShadowBeatWhiteColor : ShadowBeatMarkColor, -4, "tel_beat_next");
-            SfxPlayer.Play(Sfx.Warning);
+            if (!SfxPlayer.PlayFile("Sounds/Gimmick/Beat_Show")) // 12-15 VARCO: 빈 칸 하나 보여 줄 때마다 어두운 "슈숙" - 박자 수만큼 난다
+                SfxPlayer.Play(Sfx.Warning);
             yield return new WaitForSeconds(ShadowBeatShowSeconds);
             Fx.Release(mark); // 풀에서 꺼낸 예고 그림 - 지우지 않고 돌려준다
         }
@@ -168,7 +169,8 @@ namespace LoopRogue
                     if (Mathf.Max(Mathf.Abs(t.x - _player.GridPos.x), Mathf.Abs(t.y - _player.GridPos.y)) <= 2)
                         Fx.Play("boss_diag", new Vector3(t.x * GridConstants.CellSize, t.y * GridConstants.CellSize, 0f), 1.3f, fps: 18f, sortingOrder: 5);
                 CameraShake.Shake(0.15f, 0.3f);
-                SfxPlayer.Play(Sfx.Slam);
+                if (!SfxPlayer.PlayFile("Sounds/Gimmick/Beat_Slash")) // 12-15 VARCO: 박자마다 방 전체 베기
+                    SfxPlayer.Play(Sfx.Slam);
             }
             if (_player.GridPos != safe)
             {

@@ -811,6 +811,7 @@ namespace LoopRogue
                 {
                     BoarCrashCount++;
                     TrailerControls.Cue(TrailerCue.BoarCrash);
+                    SfxPlayer.PlayFile("Sounds/Gimmick/Boar_Crash"); // 12-15 사용자: 박음 소리 + 기둥 부서짐 소리(BreakBoarPillars) 둘 다 겹쳐 튼다
                 }
                 if (!crashed && !bounceCrashed)
                     room.ShowMessage(Loc.T("보스가 돌진 후 비틀거린다!"));
@@ -843,6 +844,7 @@ namespace LoopRogue
                         jumpAnim.PlayJump(0.32f);
                     ActorJuice.Get(_boss).Hop(from, landed ? 1.6f : 1.1f, 0.32f, drawn ? 0.05f : 0.18f, drawn ? 0.15f : 0.45f); // 포물선으로 날아가 내려찍기
                     CameraShake.Shake(0.25f, 0.45f);
+                    SfxPlayer.PlayFile("Sounds/Gimmick/Slime_Jump"); // 12-15 VARCO: 뛰어올라 철퍼덕(파일 고르기 전엔 없음 - 그땐 소리 없이 넘어감)
                 }
                 if (landed && room.GimmickStage == 4)
                     room.AddSlimePuddles(GridMap.CellsOf(_boss)  // 몸 4칸 중 무작위 SlimePuddlesPerJump칸(10-25 사용자 4 → 3) - 즉사면 몹 턴 루프가 사망 처리

@@ -117,11 +117,15 @@ namespace LoopRogue
                     foreach (var m in _enemies.Where(e => e != null && e.IsMinion && !e.Stats.IsDead).ToList())
                         DespawnEnemy(m, new Color(0.8f, 0.88f, 1f));
                     boss.ClearStun();
+                    if (HitFeedback.Enabled)
+                        SfxPlayer.PlayFile("Sounds/Gimmick/LastStand_Start"); // 12-15 VARCO: 쓰러지지 않고 일어나는 발악
                     break;
             }
             c.Finish = () =>
             {
                 RefreshLightBeam();
+                if (phase == 3 && _lightActive && HitFeedback.Enabled)
+                    SfxPlayer.PlayFile("Sounds/Gimmick/Light_Beam"); // 12-15 VARCO: 조력자가 빛을 쏨(파일 고르기 전엔 무음)
                 UpdateGimmickLabel();
             };
             UpdateGimmickLabel();
@@ -174,7 +178,8 @@ namespace LoopRogue
                     SpriteShatter.Spawn(reflRenderer, pieceCells: 0.14f, fraction: last ? 1f : 0.15f, force: last ? 4.5f : 2.2f, silver: 0.25f);
                 else
                     Fx.Play("crystal_shatter", _reflection.transform.position, 1.6f, fps: 14f, sortingOrder: 6);
-                SfxPlayer.Play(Sfx.Crit);
+                if (!SfxPlayer.PlayFile("Sounds/Gimmick/Reflect_Crack")) // 12-15 VARCO: 거울 속 나에게 금(확정분)
+                    SfxPlayer.Play(Sfx.Crit);
             }
             if (!last)
             {
@@ -485,7 +490,7 @@ namespace LoopRogue
                 return;
             _lightMirrors[p] = !_lightMirrors[p];
             UpdateMirrorFace(p);
-            if (HitFeedback.Enabled)
+            if (HitFeedback.Enabled && !SfxPlayer.PlayFile("Sounds/Gimmick/Mirror_Turn")) // 12-15 VARCO: 거울 돌림
                 SfxPlayer.Play(Sfx.ChestOpen);
             RefreshLightBeam();
         }

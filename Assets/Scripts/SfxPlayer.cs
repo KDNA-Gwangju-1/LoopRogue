@@ -48,7 +48,7 @@ namespace LoopRogue
             if (_instance == null)
                 _instance = Create();
 
-            var clip = GetClip(sfx);
+            var clip = PickVariant(sfx.ToString()) ?? GetClip(sfx);
             var voice = _instance._voices[_instance._nextVoice];
             _instance._nextVoice = (_instance._nextVoice + 1) % VoiceCount;
             voice.pitch = Random.Range(0.92f, 1.08f);
@@ -85,7 +85,71 @@ namespace LoopRogue
             var voice = _instance._voices[_instance._nextVoice];
             _instance._nextVoice = (_instance._nextVoice + 1) % VoiceCount;
             voice.pitch = pitch;
-            voice.PlayOneShot(GetClip(sfx), MasterVolume * GameSettings.SfxVolume);
+            voice.PlayOneShot(PickVariant(sfx.ToString()) ?? GetClip(sfx), MasterVolume * GameSettings.SfxVolume);
+        }
+
+        private const string VariantRoot = "Sounds/Sfx/";
+        private static readonly System.Collections.Generic.Dictionary<string, AudioClip[]> Variants = new System.Collections.Generic.Dictionary<string, AudioClip[]>();
+        private static readonly System.Collections.Generic.Dictionary<string, int> LastVariant = new System.Collections.Generic.Dictionary<string, int>();
+
+        /// <summary>Resources/Sounds/Sfx/&lt;Sfx 이름&gt;/ 폴더에 음원 파일이 있으면 그중 하나를 고른다(12-14 - VARCO 효과음).
+        /// 자주 나는 소리가 같은 파일만 반복되면 귀가 피곤해서, 3~4개를 넣어 두고 직전과 다른 것을 무작위로 돌려 쓴다.
+        /// 폴더가 비었으면 null - 호출부가 코드 합성음을 쓴다.</summary>
+        private static AudioClip PickVariant(string folder)
+        {
+            if (!Variants.TryGetValue(folder, out var list) || (list.Length > 0 && list[0] == null)) // 씬 정리 때 언로드됐으면 다시 읽는다
+            {
+                list = Variants[folder] = Resources.LoadAll<AudioClip>(VariantRoot + folder);
+                LastVariant[folder] = -1;
+            }
+            if (list.Length == 0)
+                return null;
+            var pick = Random.Range(0, list.Length);
+            if (list.Length > 1 && pick == LastVariant[folder])
+                pick = (pick + Random.Range(1, list.Length)) % list.Length;
+            LastVariant[folder] = pick;
+            return list[pick];
+        }
+
+        /// <summary>용사가 몹을 맞혔을 때 - 몹 재질에 맞는 타격음(12-14). Sounds/Sfx/Hit_&lt;재질&gt;/ 에 파일이 있으면 그걸,
+        /// 없으면 기존 Hit/Crit. 치명타는 재질 소리 위에 Crit 소리를 겹쳐서 구분한다.</summary>
+        public static void PlayEnemyHit(string setName, bool critical)
+        {
+            if (DamagePopup.Suppressed)
+                return;
+            var material = HitMaterial(setName);
+            var clip = material == null ? null : PickVariant("Hit_" + material);
+            if (clip == null)
+            {
+                Play(critical ? Sfx.Crit : Sfx.Hit);
+                return;
+            }
+            if (_instance == null)
+                _instance = Create();
+            var voice = _instance._voices[_instance._nextVoice];
+            _instance._nextVoice = (_instance._nextVoice + 1) % VoiceCount;
+            voice.pitch = Random.Range(0.92f, 1.08f) * (critical ? 0.9f : 1f); // 치명타는 살짝 낮고 묵직하게
+            voice.PlayOneShot(clip, MasterVolume * GameSettings.SfxVolume);
+            if (critical)
+                Play(Sfx.Crit);
+        }
+
+        /// <summary>몹 그림 세트 이름 → 타격음 재질. 엘리트는 일반과 같은 재질. 모르는 몹(보스 등)은 null = 기본 타격음.</summary>
+        public static string HitMaterial(string setName)
+        {
+            if (string.IsNullOrEmpty(setName))
+                return null;
+            if (setName.StartsWith("Elite"))
+                setName = setName.Substring(5);
+            return setName switch
+            {
+                "Jelly" or "Slime" or "Boss4Blob" => "Slime",               // 슬라임·분열 젤리
+                "SkeletonArcher" or "ShieldSoldier" => "Bone",              // 해골 궁수·해골 방패병
+                "Sentinel" or "MemoryKnight" => "Metal",                    // 반격병(강철 갑옷)·기억하는 기사
+                "Mimic" => "Wood",
+                // 도적·오크·고블린·주문술사·거미·보스 등은 null → 기본 Hit(Sounds/Sfx/Hit/ = 칼 휘두르는 소리, 12-14 사용자 결정)
+                _ => null,
+            };
         }
 
         private static SfxPlayer Create()

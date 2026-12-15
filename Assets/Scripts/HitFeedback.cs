@@ -54,16 +54,8 @@ namespace LoopRogue
                 Fx.Play(isCritical ? "slash_crit" : "slash", slashPos, isCritical ? 1.7f : 1.2f, Fx.Angle(direction));
             Fx.Play("hit_spark", enemy.transform.position, isCritical ? 0.9f : 0.6f);
 
-            if (isCritical)
-            {
-                CameraShake.Shake(0.14f, 0.15f);
-                SfxPlayer.Play(Sfx.Crit);
-            }
-            else
-            {
-                CameraShake.Shake(0.04f, 0.08f);
-                SfxPlayer.Play(Sfx.Hit);
-            }
+            CameraShake.Shake(isCritical ? 0.14f : 0.04f, isCritical ? 0.15f : 0.08f);
+            SfxPlayer.PlayEnemyHit(enemy.TryGetComponent<SpriteAnimator>(out var hitAnim) ? hitAnim.SetName : null, isCritical); // 12-14 몹 재질별 타격음(파일 없으면 기존 Hit/Crit)
         }
 
         /// <summary>11-06 고퀄 그림체 전용 베기(Effects/hq_slash_g{등급}, pixelfx 바탕 + 등급별 연출, 가운데 = 용사 몸 가운데).
@@ -163,7 +155,7 @@ namespace LoopRogue
 
         /// <summary>폭발 - 주황 파편 크게 + 화면 크게 흔들림 + 쾅. radius 1 = 3x3, 2 = 5x5(유물 "장인의 화약통").
         /// 11-09: 고퀄 = Effects/hq_bomb_3·hq_bomb_5(pixelfx, 판 가로 = 칸 수 + 1), 클래식 = explosion 을 범위에 맞춰 키움.</summary>
-        public static void OnExplosion(Vector3 position, int radius = 1)
+        public static void OnExplosion(Vector3 position, int radius = 1, bool sound = true) // sound=false: 호출부가 자기 소리를 따로 낸다(3층 수정 폭발 등)
         {
             if (!Enabled)
                 return;
@@ -175,7 +167,8 @@ namespace LoopRogue
                 : Fx.Play("explosion", position, span * 1.1f, fps: 16f); // 범위가 터지는 크기
             DeathBurst.Spawn(position, new Color(1f, 0.6f, 0.15f), count: (fire != null ? 10 : 22) * radius, speed: 8f * (0.5f + radius * 0.5f), size: 0.25f);
             CameraShake.Shake(0.3f + 0.1f * (radius - 1), 0.3f);
-            SfxPlayer.Play(Sfx.Explosion);
+            if (sound)
+                SfxPlayer.Play(Sfx.Explosion);
         }
 
         /// <summary>거미줄에 맞았을 때 - 하얗게 번쩍이고 끈적한 소리.</summary>
