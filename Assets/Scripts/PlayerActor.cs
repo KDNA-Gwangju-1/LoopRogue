@@ -415,6 +415,10 @@ namespace LoopRogue
                     FixedAttack = RunProgress.CurrentPermanentAttack(),
                     CriticalChanceRate = RunProgress.CurrentPermanentCritical(), // 영약 + 칭호
                 };
+                // 12-16 피의 계약서를 이미 갖고 새 판(엔딩에서 다음 회차로 가져감, 로비를 안 거치고 껐다 켬)이면 얻을 때(Relics.Acquire) 깎던
+                // 최대 체력 -20%가 빠져서 흡혈 상한 70%만 남았다 - 새 판 성장 몫에도 깎는다(저장 복원 쪽은 스냅샷에 이미 들어 있다).
+                if (Relics.Has(RelicType.BloodPact))
+                    stats.MultiplyMaxHealth(Relics.BloodPactHealthFactor);
                 stats.FullHeal();
                 levels = new LevelSystem(stats);
             }
