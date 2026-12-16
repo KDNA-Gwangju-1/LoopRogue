@@ -54,7 +54,7 @@ namespace LoopRogue
         /// <summary>10층을 넘은 층 수만큼 본편 층 성장률을 더 곱한다.</summary>
         public static float OverScale => Floor <= StageProgress.MaxStage ? 1f : StageScaling.EnemyMultiplier(Floor - StageProgress.MaxStage + 1);
 
-        /// <summary>로비 문 → 무한 모드. 임시 슬롯을 비우고 처음 상태로 Main에 들어간다.</summary>
+        /// <summary>타이틀 "무한 모드" 버튼(슬롯 고른 뒤) → 무한 모드. 임시 슬롯을 비우고 처음 상태로 Main에 들어간다.</summary>
         public static void Begin()
         {
             Active = true;

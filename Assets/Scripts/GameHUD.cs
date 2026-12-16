@@ -265,7 +265,7 @@ namespace LoopRogue
             if (visible && !_relicPanel.activeSelf)
                 _relicInputFromFrame = Time.frameCount + 1;
             _relicPanel.SetActive(visible);
-            if (!visible || Time.frameCount < _relicInputFromFrame)
+            if (!visible || Time.frameCount < _relicInputFromFrame || StoryRunner.BlocksInput)
                 return;
 
             var index = GameInput.Down(Key.Digit1) ? 0 : GameInput.Down(Key.Digit2) ? 1 : GameInput.Down(Key.Digit3) ? 2 : -1;
@@ -357,9 +357,8 @@ namespace LoopRogue
         /// 바인딩이 비어 클릭이 씹히는 함정) 다른 버튼처럼 GameInput + 사각형 히트테스트(ClickedCard)로 직접 읽는다.</summary>
         private void HandleUpgradeSelection()
         {
-            if (_pendingOptions == null)
+            if (_pendingOptions == null || StoryRunner.BlocksInput) // 스토리 장면 중엔 카드를 고르지 않는다(장면이 끝나면 그대로 고르면 된다)
                 return;
-
 
             var index = -1;
             if (GameInput.Down(Key.Digit1)) index = 0;

@@ -113,6 +113,12 @@ namespace LoopRogue
         /// <summary>지금 재생 중인 장면(없으면 null).</summary>
         public static StoryRunner Current { get; private set; }
 
+        private static int _finishedFrame = -1;
+
+        /// <summary>장면이 도는 중이거나 방금(이 프레임) 끝났다 - 대사를 넘긴 1·클릭이 뒤에 깔린 레벨업 카드·유물 창까지 고르지 않게(12-16).
+        /// 층 보스·기억하는 기사를 잡은 경험치로 레벨업 카드가 뜬 채 장면이 시작되면 그랬다.</summary>
+        public static bool BlocksInput => Current != null || Time.frameCount == _finishedFrame;
+
         private IList<StoryPlayer.Line> _lines;
         private RoomController _room;
         private bool _roomWasLocked;
@@ -264,6 +270,7 @@ namespace LoopRogue
             _finished = true;
             if (Current == this)
                 Current = null;
+            _finishedFrame = Time.frameCount;
             if (NpcDialogUI.Instance != null && NpcDialogUI.IsOpen)
                 NpcDialogUI.Instance.Close();
             if (_room != null)

@@ -43,12 +43,16 @@ namespace LoopRogue
             StageProgress.EnsureLoaded();
             BuildUI();
             _slotPanel = SaveSlotPanel.Create();
-            gameObject.AddComponent<PauseMenu>().Setup(StartGame, () => !SaveSlotPanel.BlocksInput, showQuit: true);
+            // Esc 메뉴의 "로비로 이동"도 "게임 시작"처럼 슬롯부터(예전엔 고르지 않고 마지막 슬롯으로 바로 들어갔다)
+            gameObject.AddComponent<PauseMenu>().Setup(OnStartPressed, () => !SaveSlotPanel.BlocksInput, showQuit: true);
         }
 
         private SaveSlotPanel _slotPanel; // 11-02 세이브 슬롯 - "게임 시작"을 누르면 슬롯부터
 
         private void OnStartPressed() => _slotPanel.Open(StartGame);
+
+        /// <summary>무한 모드 - 기록·마석이 남을 본편 슬롯부터 고르고 바로 시작(끝나면 그 슬롯의 로비로).</summary>
+        private void OnEndlessPressed() => _slotPanel.Open(Endless.Begin);
 
         private void Update()
         {
@@ -202,13 +206,22 @@ namespace LoopRogue
             // 크기는 4의 배수 - 도트 그림(80x14 / 80x12 / 60x10)을 정확히 4배로.
             CreateButton(canvasGo.transform, "StartButton", StartButtonColor, -50f, 320f, 56f,
                 Loc.T("게임 시작  [Enter]"), 24, OnStartPressed, "Start", new Color(1f, 0.9f, 0.65f));
-            CreateButton(canvasGo.transform, "OptionsButton", ButtonColor, -122f, 320f, 48f,
+            // 12-16 사용자 "로그루프 무한모드를 타이틀 화면에서" - 슬롯을 고르면 로비를 거치지 않고 바로 무한 모드(체험판엔 무한 모드 없음)
+            var y = -122f;
+            if (!Demo.On)
+            {
+                CreateButton(canvasGo.transform, "EndlessButton", ButtonColor, y, 320f, 48f,
+                    Loc.T("무한 모드"), 20, OnEndlessPressed, "Quit", new Color(1f, 0.82f, 0.55f));
+                y -= 62f;
+            }
+            CreateButton(canvasGo.transform, "OptionsButton", ButtonColor, y, 320f, 48f,
                 Loc.T("설정"), 20, () => OptionsPanel.Open(), "Quit");
-            CreateButton(canvasGo.transform, "QuitButton", ButtonColor, -184f, 320f, 48f,
+            y -= 62f;
+            CreateButton(canvasGo.transform, "QuitButton", ButtonColor, y, 320f, 48f,
                 Loc.T("종료"), 20, QuitGame, "Quit");
 
             // 키보드 단축키는 일부러 안 둔다 - 실수로 눌려서 데이터가 날아가면 안 되니 마우스로만.
-            var resetRect = CreateButton(canvasGo.transform, "ResetButton", ResetButtonColor, -262f, 240f, 40f,
+            var resetRect = CreateButton(canvasGo.transform, "ResetButton", ResetButtonColor, y - 78f, 240f, 40f,
                 Loc.T("데이터 초기화"), 16, OnResetClicked, "Reset", new Color(1f, 0.82f, 0.78f));
             _resetImage = resetRect.GetComponent<Image>();
             _resetLabel = resetRect.GetComponentInChildren<Text>();
