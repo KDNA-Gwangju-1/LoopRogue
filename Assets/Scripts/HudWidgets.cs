@@ -11,7 +11,8 @@ namespace LoopRogue
         public const float SlotSize = 56f;
         public const float SlotGap = 8f;
         public const float GroupGap = 24f; // 스킬 칸 / 퀵슬롯 칸 / 가방 칸 사이
-        public const int SkillCount = 2;
+        /// <summary>스킬 칸 수 - 무한 모드면 Z·X 두 칸이 더 붙는다.</summary>
+        public static int SkillCount => Endless.Active ? 2 + EndlessSkills.SlotCount : 2;
 
         public const float ExpBarHeight = 16f;
         public const float SlotBottom = ExpBarHeight + 6f;

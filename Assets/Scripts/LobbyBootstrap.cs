@@ -356,7 +356,11 @@ namespace LoopRogue
         private void StartRun() => SceneManager.LoadScene(MainSceneName);
 
         /// <summary>로비 문 - 10층 보스를 잡고 "그대로 계속"을 골랐으면 층 선택 창부터(11-02 사용자), 아니면 바로 지금 층.</summary>
-        private void EnterDoor()
+        // 12-16 사용자 "기존 모드에서 무한 모드로 가는 건 지워줘" - 무한 모드는 타이틀 화면에서만(TitleBootstrap), 로비 문은 바로 본편 던전
+        private void EnterDoor() => EnterStoryDungeon();
+
+        /// <summary>본편 던전 - 10층 보스를 잡고 "그대로 계속"을 골랐으면 층 선택 창부터(11-02 사용자), 아니면 바로 지금 층.</summary>
+        private void EnterStoryDungeon()
         {
             if (!StageProgress.FinalBossCleared)
             {
@@ -668,7 +672,8 @@ namespace LoopRogue
         private IEnumerator SlotSpinRoutine(SlotMachine.SpinResult result, bool showResult = true)
         {
             _slotSpinning = true;
-            _slotPendingPayout = result.Payout;
+            if (showResult)
+                _slotPendingPayout = result.Payout; // 12-16 여러 장 한 번에(showResult=false)는 호출부가 합계를 넣어 뒀다 - 덮어쓰면 연출 중에 나머지 당첨금이 먼저 보였다
             SetSlotLook(dim: false, win: false);
 
             var shown = new int[3];

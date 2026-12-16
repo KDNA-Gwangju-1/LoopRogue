@@ -48,6 +48,22 @@ namespace LoopRogue
         AlchemistPouch,
         PowderMaster,
         SnareHunter,
+        // 무한 모드 전용(12-04) - 무한 모드 유물 후보에만 나온다(본편 보스 보상·마석 뽑기·도감 제외). 효과는 EndlessBoons
+        EndlessHourglass,
+        GiantHeart,
+        CollectorBag,
+        RelicCompass,
+        BloodCrown,
+        BossSlayer,
+        GlassCannon,
+        TurtleShell,
+        BattleFever,
+        VictoryToast,
+        ScholarQuill,
+        LuckyClover,
+        SoulSiphon,
+        SecondHeart,
+        Guillotine,
     }
 
     public static class Relics
@@ -147,6 +163,22 @@ namespace LoopRogue
             { RelicType.AlchemistPouch, (Loc.T("연금술사의 주머니"), Loc.T("아이템을 종류마다 2개까지 가질 수 있다")) },
             { RelicType.PowderMaster, (Loc.T("장인의 화약통"), Loc.T("폭탄 폭발 범위 3x3 → 5x5")) },
             { RelicType.SnareHunter, (Loc.T("덫꾼의 올가미"), Loc.T("덫에 걸려 기절한 몹은 받는 피해 +50%")) },
+            // 무한 모드 전용
+            { RelicType.EndlessHourglass, (Loc.T("무한의 모래시계"), Loc.F("층을 돌파할 때마다 공격력(성장분) +{0:0}%", EndlessBoons.HourglassAttackPerFloor * 100f)) },
+            { RelicType.GiantHeart, (Loc.T("거인의 심장"), Loc.F("층을 돌파할 때마다 최대체력(성장분) +{0:0}%", EndlessBoons.GiantHeartHealthPerFloor * 100f)) },
+            { RelicType.CollectorBag, (Loc.T("수집가의 가방"), Loc.F("방을 비울 때 장비가 떨어질 확률 +{0:0}%p, {1:0}% 확률로 한 등급 위", EndlessBoons.CollectorEquipChance * 100f, EndlessBoons.CollectorGradeUpChance * 100f)) },
+            { RelicType.RelicCompass, (Loc.T("유물 나침반"), Loc.F("방을 비울 때 유물 고르기 확률 +{0:0}%p", EndlessBoons.CompassRelicChance * 100f)) },
+            { RelicType.BloodCrown, (Loc.T("피의 왕관"), Loc.F("몹을 잡을 때마다 공격력(성장분) +{0:0.0}% - 이번 판 동안 계속 쌓인다", EndlessBoons.BloodCrownAttackPerKill * 100f)) },
+            { RelicType.BossSlayer, (Loc.T("거인 사냥꾼의 증표"), Loc.F("보스에게 주는 피해 +{0:0}%", (EndlessBoons.BossSlayerDamage - 1f) * 100f)) },
+            { RelicType.GlassCannon, (Loc.T("유리 대포"), Loc.F("주는 피해 +{0:0}%, 받는 피해 +{1:0}%", (EndlessBoons.GlassCannonDealt - 1f) * 100f, (EndlessBoons.GlassCannonTaken - 1f) * 100f)) },
+            { RelicType.TurtleShell, (Loc.T("거북 등딱지"), Loc.F("받는 피해 -{0:0}%, 방에 들어갈 때 최대체력 {1:0}% 보호막", (1f - EndlessBoons.TurtleTaken) * 100f, EndlessBoons.TurtleShieldRate * 100f)) },
+            { RelicType.BattleFever, (Loc.T("전투의 열기"), Loc.F("한 방에서 몹을 잡을 때마다 주는 피해 +{0:0}% (최대 +{1:0}%, 방마다 초기화)", EndlessBoons.FeverPerKill * 100f, EndlessBoons.FeverPerKill * EndlessBoons.FeverMaxStacks * 100f)) },
+            { RelicType.VictoryToast, (Loc.T("승리의 축배"), Loc.F("방을 비우면 최대체력 {0:0}% 추가 회복", EndlessBoons.ToastHealRate * 100f)) },
+            { RelicType.ScholarQuill, (Loc.T("학자의 깃펜"), Loc.F("경험치 +{0:0}%", EndlessBoons.ScholarExp * 100f)) },
+            { RelicType.LuckyClover, (Loc.T("네잎클로버"), Loc.F("치명타 확률 +{0:0}%p", EndlessBoons.CloverCrit * 100f)) },
+            { RelicType.SoulSiphon, (Loc.T("영혼 흡수기"), Loc.F("보스를 잡을 때마다 최대체력 +{0:0}%, 공격력 +{1:0}% (성장분)", EndlessBoons.SiphonHealth * 100f, EndlessBoons.SiphonAttack * 100f)) },
+            { RelicType.SecondHeart, (Loc.T("두 번째 심장"), Loc.F("층마다 1번, 쓰러지면 체력 {0:0}%로 다시 일어난다", EndlessBoons.SecondHeartHealRate * 100f)) },
+            { RelicType.Guillotine, (Loc.T("단두대 칼날"), Loc.F("체력이 {0:0}% 이하인 일반 몹은 한 방에 처치", EndlessBoons.GuillotineThreshold * 100f)) },
         });
 
         private static Dictionary<RelicType, (string Name, string Description)> Info => InfoCache.Value; // 언어가 바뀌면 다시 만든다(LocCache)
@@ -211,6 +243,8 @@ namespace LoopRogue
         public static string Description(RelicType type) => Info[type].Description;
         public static bool IsBossRelic(RelicType type) => (int)type < BossRelicCount;
         public static bool IsHiddenRelic(RelicType type) => type == RelicType.KnightMemory;
+        /// <summary>무한 모드 전용 유물(본편 보상·뽑기·도감에서 빠진다).</summary>
+        public static bool IsEndlessRelic(RelicType type) => type >= RelicType.EndlessHourglass;
         public static RelicType BossRelic(int stage) => (RelicType)(Mathf.Clamp(stage, 1, BossRelicCount) - 1);
 
         /// <summary>그 스테이지 보스를 처음 잡았을 때만 후보 3개(보스 전용 1 + 일반 2). 이미 보상을 받은 스테이지면 null.
@@ -228,7 +262,7 @@ namespace LoopRogue
             if (!Owned.Contains(boss))
                 offer.Add(boss);
             var general = Enumerable.Range(BossRelicCount, Info.Count - BossRelicCount)
-                .Select(i => (RelicType)i).Where(r => !Owned.Contains(r) && !IsHiddenRelic(r)).OrderBy(_ => Rng.Next()).ToList();
+                .Select(i => (RelicType)i).Where(r => !Owned.Contains(r) && !IsHiddenRelic(r) && !IsEndlessRelic(r)).OrderBy(_ => Rng.Next()).ToList();
             foreach (var r in general)
             {
                 if (offer.Count >= OfferCount)
@@ -286,6 +320,7 @@ namespace LoopRogue
             Codex.Discover(Codex.RelicKey(type));
 
             var stats = player.Stats;
+            EndlessBoons.OnRelicAcquired(type, stats);
             switch (type)
             {
                 case RelicType.BloodPact:

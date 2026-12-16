@@ -50,6 +50,8 @@ namespace LoopRogue
                 return true;
             }
             LichDodgeStacks++;
+            if (LichDodgeStacks < LichDeathStacks && HitFeedback.Enabled)
+                SfxPlayer.PlayFile("Sounds/Gimmick/Lich_Dodge"); // 12-15 VARCO: 회피 낙인이 하나 쌓임 - 으스스(파일 고르기 전엔 무음)
             if (LichDodgeStacks >= LichDeathStacks)
             {
                 GimmickKills[9]++;
@@ -80,7 +82,10 @@ namespace LoopRogue
                 // 유령 해골이 나를 머금고 턱을 닫아 감쌌다가 가슴의 낙인으로 조여 듦(10-23) - 96px = 용사 그림(64px·1.25칸)과 같은 도트 크기라 1.875칸
                 Fx.Play("doom_mark", _player.transform.position, 1.875f, fps: 16f, sortingOrder: 9);
                 if (HitFeedback.Enabled)
+                {
                     ActorJuice.Get(_player).Flash(DoomColor);
+                    SfxPlayer.PlayFile("Sounds/Gimmick/Doom_Mark"); // 12-15 VARCO: 소름 돋는 죽음의 낙인(파일 고르기 전엔 무음)
+                }
                 return true;
             });
             c.Steps.Add(() => SpawnDoomOrbs() > 0);
@@ -122,6 +127,8 @@ namespace LoopRogue
                 AddDoomOrb(pick.Value);
                 made++;
             }
+            if (made > 0 && HitFeedback.Enabled)
+                SfxPlayer.PlayFile("Sounds/Gimmick/Orb_Spawn"); // 12-15 VARCO: 으스스한 영혼 구체 등장(파일 고르기 전엔 무음)
             UpdateGimmickLabel();
             return made;
         }
@@ -247,7 +254,8 @@ namespace LoopRogue
                 Fx.Play("soul_orb", at, 1.5f, fps: 18f, sortingOrder: 7);
                 if (_gimmickBoss != null)
                     ActorJuice.Get(_gimmickBoss).Flash(DoomColor);
-                SfxPlayer.Play(Sfx.Slam);
+                if (!SfxPlayer.PlayFile("Sounds/Gimmick/Orb_Absorb")) // 12-15 VARCO: 구체가 빨려 들어가 사라짐
+                    SfxPlayer.Play(Sfx.Slam);
             }
             if (_doomAbsorbed < DoomAbsorbNeeded)
             {

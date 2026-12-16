@@ -121,12 +121,15 @@ namespace LoopRogue
 
             var rooms = TutorialStage.TryBeginForTrailer() ? TutorialStage.BuildRooms() // 트레일러 촬영 - 튜토리얼 7방부터, 끝나면 보스 러시
                 : BossRush.Active ? BuildBossRushRooms()
+                : Endless.Active ? BuildEndlessRooms(Endless.Floor, Endless.RollBoss())
                 : TutorialStage.TryBegin() ? TutorialStage.BuildRooms() : BuildStageRooms(stage); // 처음 온 사람·타이틀 [튜토리얼]
             if (TestMap.Active)
                 rooms = TestMap.BuildRooms(rooms); // 에디터 메뉴 "테스트 맵" - [이벤트 전부 깐 방, 이 층 보스방]
             var loopManager = new LoopManager();
             loopManager.Initialize(room, player, hud, rooms, stage);
             TestMap.Attach(room, player);
+            if (TutorialStage.Active)
+                StoryPlayer.Play("S00", null, null); // 12-09 스토리 프롤로그 - 처음 튜토리얼을 시작할 때 한 번
         }
 
         /// <summary>스테이지 하나 = 일반 방 10개 + 보스방 1개("방도 10개 유지해야 해, 스펙업 수단을
@@ -238,6 +241,35 @@ namespace LoopRogue
         {
             var (hp, atk, _) = RoomEnemyStats(stage, RoomsPerStage);
             return (hp, atk);
+        }
+
+        /// <summary>무한 모드(Endless) 한 층 - 일반 방 Endless.RoomsPerFloor개(그 층 방 2·4·6·8번 세기) + 보스방.
+        /// 보스는 bossStage층 보스(그림·패턴·기믹·방 크기)를 이 층 세기로 맞춘다: 그 보스의 본편 세기 × (이 층 ÷ 그 보스 층) 성장 배율.
+        /// 10층 위로는 10층 방에 Endless.OverScale을 더 곱한다.</summary>
+        private static List<RoomDefinition> BuildEndlessRooms(int floor, int bossStage)
+        {
+            var stage = Endless.ContentStage;
+            var over = Endless.OverScale;
+            var rooms = new List<RoomDefinition>();
+            for (var i = 1; i <= Endless.RoomsPerFloor; i++)
+            {
+                var roomOfStage = Mathf.Min(i * 2, RoomsPerStage);
+                var size = Mathf.Min(10 + (stage - 1) + (roomOfStage - 1) / 2, MaxRoomSize);
+                var (hp, atk, enemyCount) = RoomEnemyStats(stage, roomOfStage);
+                var room = MakeRoom($"Endless {floor}-{i}", size, size, enemyCount, enemyHp: hp * over, enemyAtk: atk * over);
+                room.EnemyKinds = BuildEnemyKinds(stage, roomOfStage, enemyCount);
+                room.EnemyCount = room.EnemyKinds.Count;
+                rooms.Add(room);
+            }
+
+            var bossSize = Mathf.Min(12 + (bossStage - 1) / 2, 18);
+            // 세기는 나온 보스와 상관없이 이 층 본편 보스 세기(12-04 테스트: 1층에 8층 보스가 8층 보정을 달고 나와 체력 1302·공격력 104였다)
+            var (bossHp, bossAtk) = BossStats(stage);
+            var bossRoom = MakeRoom($"Endless {floor} Boss", bossSize, bossSize, 1, enemyHp: bossHp * over, enemyAtk: bossAtk * over, isBossRoom: true);
+            bossRoom.BossPatterns = BossBrain.StagePatterns(bossStage);
+            bossRoom.BossStage = bossStage;
+            rooms.Add(bossRoom);
+            return rooms;
         }
 
         /// <summary>보스 러시(BossRush) - 시작 층부터 10층까지 보스방을 차례로(크기·체력·공격력·패턴은 그 층 보스방 그대로).</summary>

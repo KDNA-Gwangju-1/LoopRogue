@@ -33,6 +33,11 @@ namespace LoopRogue
         private int _spinCooldownMax = PlayerActor.SpinCooldownTurns;
         private int _lastDashCooldown;
         private int _lastSpinCooldown;
+        // 무한 모드 스킬 칸 Z·X
+        private HudSlot[] _endlessSlots;
+        private readonly int[] _endlessCooldownMax = new int[EndlessSkills.SlotCount];
+        private readonly int[] _lastEndlessCooldown = new int[EndlessSkills.SlotCount];
+        private readonly EndlessSkill?[] _endlessShown = new EndlessSkill?[EndlessSkills.SlotCount];
 
         // 상단 중앙 타겟 체력바 - 마지막으로 때린 적 하나만 보여준다. 그 적이 죽어서 Destroy되면
         // (Unity의 파괴된 오브젝트 == null) 자동으로 숨는다(방 전환으로 몹이 전부 지워질 때도 동일).
@@ -53,6 +58,10 @@ namespace LoopRogue
 
         private GameObject _upgradePanel;
         private List<UpgradeOption> _pendingOptions;
+
+        /// <summary>카드 창이 입력을 받기 시작하는 프레임(유물 창 _relicInputFromFrame과 같은 이유, 12-16) - 저주 상인 거래("레벨업 카드 1장")를
+        /// 1/2/3·클릭으로 고른 바로 그 프레임에 카드가 뜨면 같은 키·클릭이 카드까지 골라 버렸다. 카드를 연달아 받을 때도 한 번에 두 장 넘어가지 않는다.</summary>
+        private int _upgradeInputFromFrame;
         private GameObject _bannerGo;
         private Text _bannerText;
         private Coroutine _bannerRoutine;
@@ -135,6 +144,10 @@ namespace LoopRogue
             HandleStatPanelScroll();
             HandleUpgradeSelection();
             HandleRelicChoice();
+            // 12-16 대화창·스토리 장면이 떠 있거나 방금 닫힌 프레임엔 사망·방 고르기·클리어 창이 키를 안 읽는다 - 대사를 넘긴 Enter/Space가
+            // 뒤 창까지 확정했다(마지막 대사를 Enter로 닫은 프레임에 클리어 창이 바로 넘어감, 기사를 잡아 장면이 뜬 턴에 남은 몹에게 죽으면 사망 창이 같이 넘어감).
+            if (NpcDialogUI.BlocksInput || StoryRunner.BlocksInput)
+                return;
             HandleDeathCause();
             HandleDeathChoice();
             HandleRoomSelect();
@@ -204,7 +217,7 @@ namespace LoopRogue
                 Destroy(child.gameObject);
             _relicCards.Clear();
 
-            var title = CreateLabel(_relicPanel.transform, Loc.T("보스 처치! 유물을 하나 고르세요 (영구 적용)"), new Vector2(10f, -45f), new Vector2(-10f, -10f));
+            var title = CreateLabel(_relicPanel.transform, Endless.Active ? Loc.T("유물을 하나 고르세요 (이번 판 동안)") : Loc.T("보스 처치! 유물을 하나 고르세요 (영구 적용)"), new Vector2(10f, -45f), new Vector2(-10f, -10f));
             title.alignment = TextAnchor.MiddleCenter;
             title.fontSize = 18;
             title.fontStyle = FontStyle.Bold;
@@ -230,7 +243,7 @@ namespace LoopRogue
                 text.rectTransform.offsetMax = Vector2.zero;
                 text.alignment = TextAnchor.MiddleCenter;
                 text.fontSize = 15;
-                text.text = $"[{i + 1}] {Relics.Name(relic)}{(Relics.IsBossRelic(relic) ? Loc.T("  (보스 전용 - 지금 아니면 못 얻음)") : "")}\n{Relics.Description(relic)}";
+                text.text = $"[{i + 1}] {Relics.Name(relic)}{(Relics.IsBossRelic(relic) && !Endless.Active ? Loc.T("  (보스 전용 - 지금 아니면 못 얻음)") : "")}\n{Relics.Description(relic)}";
 
                 // 왼쪽에 유물 그림(16x16 도트 3배) - 그림이 있으면 글자를 오른쪽으로 민다.
                 var sprite = PixelUi.Get($"UI/Relics/Relic_{relic}");
@@ -260,7 +273,7 @@ namespace LoopRogue
             if (visible && !_relicPanel.activeSelf)
                 _relicInputFromFrame = Time.frameCount + 1;
             _relicPanel.SetActive(visible);
-            if (!visible || Time.frameCount < _relicInputFromFrame)
+            if (!visible || Time.frameCount < _relicInputFromFrame || StoryRunner.BlocksInput)
                 return;
 
             var index = GameInput.Down(Key.Digit1) ? 0 : GameInput.Down(Key.Digit2) ? 1 : GameInput.Down(Key.Digit3) ? 2 : -1;
@@ -352,9 +365,9 @@ namespace LoopRogue
         /// 바인딩이 비어 클릭이 씹히는 함정) 다른 버튼처럼 GameInput + 사각형 히트테스트(ClickedCard)로 직접 읽는다.</summary>
         private void HandleUpgradeSelection()
         {
-            if (_pendingOptions == null)
+            if (_pendingOptions == null || StoryRunner.BlocksInput // 스토리 장면 중엔 카드를 고르지 않는다(장면이 끝나면 그대로 고르면 된다)
+                || Time.frameCount < _upgradeInputFromFrame)
                 return;
-
 
             var index = -1;
             if (GameInput.Down(Key.Digit1)) index = 0;
@@ -656,6 +669,12 @@ namespace LoopRogue
                 _progressText.text = Loc.F("튜토리얼   방 {0}/{1}", roomNumber, roomCount);
                 return;
             }
+            if (Endless.Active)
+            {
+                _progressText.text = Loc.F("무한 {0}층 · 보스 {1}   방 {2}/{3}   최고 {4}층", Endless.Floor, BossBrain.BossName(Endless.CurrentBoss),
+                    roomNumber, roomCount, Mathf.Max(Endless.Best, Endless.Floor));
+                return;
+            }
             var reward = StageProgress.RepeatRewardMultiplier;
             var rewardText = reward < 0.999f ? Loc.F("   보상 {0:0}%", reward * 100f) : string.Empty;
             // 11-20 UI 개선: "Stage 10/10 Room 1/11" 영어·한국어 섞임 → 한국어("층"·"방"). 다른 언어 번역은 그대로
@@ -717,6 +736,23 @@ namespace LoopRogue
                 : Loc.F("{0}층 클리어!\n[Enter] 로비로 이동 (다음 층 도전 가능)", stage);
 
             _victoryPanel.SetActive(true);
+        }
+
+        /// <summary>무한 모드 층 돌파·판 끝 창 - 스테이지 클리어 창을 글만 바꿔 쓴다(Enter = onContinue, 레벨업 카드가 남았으면 카드부터).</summary>
+        public void ShowFloorClear(string text, Action onContinue)
+        {
+            _onStageClearContinue = onContinue;
+            _victoryText.text = text;
+            _victoryPanel.SetActive(true);
+        }
+
+        /// <summary>무한 모드 사망 - 본편처럼 죽는 순간 연출 뒤에 결과 창(이어하기 없음).</summary>
+        public void ShowEndlessDeath(string text, Action onContinue)
+        {
+            if (AutoPlayActive || DamagePopup.Suppressed)
+                ShowFloorClear(text, onContinue);
+            else
+                StartCoroutine(DeathSequence(() => ShowFloorClear(text, onContinue)));
         }
 
         /// <summary>LoopManager.OnPlayerDied가 호출 - 선택 전까지는 RoomController.IsInputLocked가
@@ -909,8 +945,8 @@ namespace LoopRogue
         /// <summary>리플레이·되감기를 건너뛰고 바로 사망 창(누른 그 프레임은 사망 창이 입력을 안 받는다 - _mapChoiceOpenedFrame).</summary>
         private bool SkipDeathPressed()
         {
-            if (Time.unscaledTime - _deathStartTime < DeathSkipGuardSeconds)
-                return false;
+            if (Time.unscaledTime - _deathStartTime < DeathSkipGuardSeconds || NpcDialogUI.BlocksInput || StoryRunner.BlocksInput)
+                return false; // 대사를 넘기는 키로 사망 연출까지 건너뛰지 않게
             if (GameInput.Down(Key.Enter) || GameInput.Down(Key.Space))
                 return true;
             var pointer = Pointer.current;
@@ -1124,6 +1160,7 @@ namespace LoopRogue
             _upgradeCards.Clear();
 
             _pendingOptions = options;
+            _upgradeInputFromFrame = Time.frameCount + 1;
 
             for (var i = 0; i < options.Count; i++)
             {
@@ -1362,6 +1399,21 @@ namespace LoopRogue
                 UpdateSkillSlot(_dashSlot, _player.DashCooldown, ref _dashCooldownMax, ref _lastDashCooldown,
                     _player.IsAimingDash, _player.RootedTurns > 0);
             UpdateSkillSlot(_spinSlot, _player.SpinCooldown, ref _spinCooldownMax, ref _lastSpinCooldown, false, false);
+            if (_endlessSlots == null)
+                return;
+            for (var i = 0; i < _endlessSlots.Length; i++)
+            {
+                var slot = _endlessSlots[i];
+                var skill = EndlessSkills.At(i);
+                if (_endlessShown[i] != skill)
+                {
+                    _endlessShown[i] = skill;
+                    slot.SetIcon(skill.HasValue ? EndlessSkills.Icon(skill.Value) : null);
+                    _endlessCooldownMax[i] = skill.HasValue ? EndlessSkills.Cooldown(skill.Value, EndlessSkills.LevelAt(i)) : 1;
+                }
+                slot.Label.text = slot.Icon.enabled ? string.Empty : EndlessSkills.SlotLabel(i);
+                UpdateSkillSlot(slot, skill.HasValue ? EndlessSkills.CooldownAt(i) : 0, ref _endlessCooldownMax[i], ref _lastEndlessCooldown[i], false, !skill.HasValue);
+            }
         }
 
         private static void UpdateSkillSlot(HudSlot slot, int cooldown, ref int max, ref int last, bool active, bool blocked)
@@ -1405,6 +1457,17 @@ namespace LoopRogue
             GameInput.RegisterTap(_dashSlot.Rect, Key.R, () => _player != null && _player.CanAct && _player.CanDashReturn); // 되돌아오기 중엔 R
             GameInput.RegisterTap(_spinSlot.Rect, Key.E, () => _player != null && _player.CanAct);
             _spinSlot.Label.text = _spinSlot.Icon.enabled ? string.Empty : Loc.T("회전\n베기");
+            if (Endless.Active)
+            {
+                _endlessSlots = new HudSlot[EndlessSkills.SlotCount];
+                for (var i = 0; i < EndlessSkills.SlotCount; i++)
+                {
+                    _endlessSlots[i] = new HudSlot(parent, "EndlessSkillSlot" + i, bottom,
+                        new Vector2(ActionBarLayout.SkillX(2 + i), ActionBarLayout.SlotCenterY), slotSize, EndlessSkills.KeyLabel(i));
+                    var key = EndlessSkills.KeyFor(i);
+                    GameInput.RegisterTap(_endlessSlots[i].Rect, key, () => _player != null && _player.CanAct);
+                }
+            }
 
             _hpBar = new HudBar(parent, "HpBar", new Vector2(ActionBarLayout.HpBarCenterX, ActionBarLayout.HpBarBottom),
                 new Vector2(ActionBarLayout.HpBarWidth, ActionBarLayout.HpBarHeight),

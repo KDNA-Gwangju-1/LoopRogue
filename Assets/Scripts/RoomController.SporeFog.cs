@@ -171,6 +171,8 @@ namespace LoopRogue
             _roomObjects.Add(go);
             _sporeFog = go.AddComponent<SporeFog>();
             _sporeFog.Setup(Map.Width, Map.Height);
+            if (HitFeedback.Enabled)
+                SfxPlayer.PlayFile("Sounds/Gimmick/Spore_Fog"); // 12-15 VARCO: 독안개가 깔림
         }
 
         /// <summary>감염 시계(남은 턴)에 맞춰 안개 짙기 - 12턴마다 감염이면 마지막 몇 턴에 짙어진다.</summary>

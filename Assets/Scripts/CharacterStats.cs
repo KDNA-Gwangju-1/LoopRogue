@@ -116,6 +116,8 @@ namespace LoopRogue
         public bool EmergencyHealReady;
         /// <summary>유물 "불사조 깃털" - 이번 시도에서 아직 안 썼으면 true(죽으면 체력 30%로 부활).</summary>
         public bool ReviveReady;
+        /// <summary>무한 모드 유물 "두 번째 심장" - 층마다 1번(PlayerActor가 시도 시작에 채운다).</summary>
+        public bool EndlessReviveReady;
         /// <summary>퍼즐·미니게임 방 안 - 체력이 0이 되면 죽는 대신 퍼즐 실패(체력 복구)라, 두 번째 숨·모래시계를 쓰지 않는다(RoomController.Puzzle이 켜고 끈다).</summary>
         public static bool RevivesSuspended;
         /// <summary>불굴/응급 처치가 발동했을 때 알림(메시지 표시용).</summary>
@@ -155,7 +157,8 @@ namespace LoopRogue
             damage *= Relics.RecurrenceMultiplier; // 유물 "윤회의 염주"
             damage *= Curses.DamageTakenMultiplier; // 저주 계약(분노·무모) - 플레이어만 이 함수로 맞는다
             damage *= RunBuffs.DamageTakenMultiplier; // 방 이벤트 "모루"
-            damage *= GuardDamageFactor; // 특성 "칼날 방패" - 이번 턴에 돌았으면(PlayerActor가 켜고 끈다)
+            damage *= GuardDamageFactor;
+            damage *= EndlessBoons.DamageTakenMultiplier; // 무한 모드 유물(유리 대포·거북 등딱지) // 특성 "칼날 방패" - 이번 턴에 돌았으면(PlayerActor가 켜고 끈다)
 
             var absorbed = Mathf.Min(Shield, damage);
             Shield -= absorbed;
@@ -184,6 +187,14 @@ namespace LoopRogue
                 Relics.Mark(RelicType.SecondWind);
                 CurrentHealth = MaxHealth * Relics.SecondWindHealRate;
                 OnArmorEffect?.Invoke(Loc.T("불사조 깃털! 다시 일어섰다"));
+                OnRevived?.Invoke();
+            }
+            if (IsDead && EndlessReviveReady && !RevivesSuspended) // 무한 모드 유물 "두 번째 심장"
+            {
+                EndlessReviveReady = false;
+                Relics.Mark(RelicType.SecondHeart);
+                CurrentHealth = MaxHealth * EndlessBoons.SecondHeartHealRate;
+                OnArmorEffect?.Invoke(Loc.T("두 번째 심장! 다시 뛰기 시작했다"));
                 OnRevived?.Invoke();
             }
             if (IsDead && !RevivesSuspended && RunBuffs.ConsumeRevive()) // 방 이벤트 "시간의 모래시계"

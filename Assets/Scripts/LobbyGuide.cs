@@ -59,11 +59,11 @@ namespace LoopRogue
         /// <summary>특정 누적 사망 수에 처음 말을 걸 때 한 번만 하는 말 - LoopRecord.Milestones와 같은 순서.</summary>
         private static readonly LocCache<string[]> MilestoneLinesCache = new LocCache<string[]>(() => new string[]
         {
-            Loc.T("...처음으로 죽었군. 아팠나? 그 아픔을 기억해 두게. 이 고리에서 자네가 가지고 나갈 수 있는 건 그것뿐이니까."),
+            Loc.T("...처음으로 죽었군. 아팠나? 걱정 말게, 되찾은 기억은 그대로 남아 있을 걸세. 죽어서 돌아온 사람한테서는 문이 다시 안 가져가."),
             Loc.T("열 번. 이쯤 되면 다들 묻지. '왜 끝나지 않느냐'고. 답은... 아직 이르네."),
             Loc.T("서른 번째군. 혹시 꿈에서 같은 방을 본 적 있나? 고리가 자네 안으로 스며들고 있다는 뜻일세."),
-            Loc.T("쉰 번. 예전에 나도 딱 이쯤에서 세는 걸 그만뒀지. 자네는 그러지 말게. 세는 동안은 아직 자네 자신이니까."),
-            Loc.T("백 번째 귀환이군. ...이건 비밀인데, 나도 처음엔 자네처럼 저 문으로 내려갔었네. 그리고 백 번째 죽음에서, 돌아가지 않기로 했지."),
+            Loc.T("쉰 번. 벽화 속 기사는 딱 이쯤에서 세는 걸 그만뒀다더군. 자네는 그러지 말게. 세는 동안은 아직 자네 자신이니까."),
+            Loc.T("백 번째 귀환이군. ...이건 비밀인데, 나는 저 문 안에 한 번도 들어가 본 적이 없네. 누군가는 바깥에 남아야 했거든."),
             Loc.T("이백. 자네는 이미 나보다 멀리 왔어. 이 고리를 끊는 자가 있다면, 그건 분명 자네일세."),
         });
         private static string[] MilestoneLines => MilestoneLinesCache.Value; // 언어가 바뀌면 다시 만든다(LocCache)
@@ -71,7 +71,7 @@ namespace LoopRogue
         /// <summary>회차 구간(LoopRecord.Tier)별 인사 - {0} = 누적 사망 수. 구간마다 몇 개 중 하나.</summary>
         private static readonly LocCache<string[][]> TierGreetingsCache = new LocCache<string[][]>(() => new string[][]
         {
-            new[] { Loc.T("...새 얼굴이군. 이 고리에 들어온 걸 환영하네. 죽어도 끝나지 않는 곳이니, 너무 겁먹지는 말게.") },
+            new[] { Loc.T("...깼구먼. 자네한텐 처음 보는 얼굴이겠지. 여긴 죽어도 끝나지 않는 곳이니, 너무 겁먹지는 말게.") },
             new[]
             {
                 Loc.T("또 돌아왔군. 처음엔 다들 그렇게 쓰러진다네. 부끄러워할 것 없어."),
@@ -98,12 +98,12 @@ namespace LoopRogue
                 Loc.T("자네가 문을 열고 들어올 때마다 바람 냄새가 조금씩 달라져. {0}번이나 돌았으니 그럴 만도 하지."),
                 Loc.T("{0}번. 이젠 자네가 고리를 도는 건지, 고리가 자네를 도는 건지 모르겠군."),
                 Loc.T("{0}번이나 죽었으면 몬스터들한테 밥이라도 얻어먹어야 하는 거 아닌가?"),
-                Loc.T("내가 젊었을 땐 말이야... 아니, 그때도 자네보단 덜 죽었네."),
+                Loc.T("내가 젊었을 땐 말이야... 아니, 됐네. 그땐 이 의자에 앉은 지 얼마 안 됐을 때라 문만 쳐다보고 있었지."),
             },
             new[]
             {
                 Loc.T("{0}번. 이젠 내가 자네를 기다리고 있었다는 걸 숨기지 않겠네."),
-                Loc.T("어서 오게. ...자네가 돌아오지 않는 날이 오면, 그게 고리가 끊긴 날이겠지."),
+                Loc.T("어서 오게. ...자네가 쓰러져서가 아니라 제 발로 저 문을 걸어 나오는 날, 그게 고리가 끊긴 날이겠지."),
                 Loc.T("{0}번이라... 고리가 자네를 놓아주지 않는 게 아니라, 자네가 고리를 못 놓는 것 같군."),
                 Loc.T("또 왔나. 이번엔 무슨 핑계인가? 함정? 운? 아니면 그냥 실력?"),
             },
@@ -148,10 +148,13 @@ namespace LoopRogue
         public static void Talk()
         {
             var milestone = LoopRecord.PendingMilestone;
-            if (milestone.HasValue && NpcDialogUI.Instance != null)
+            if (milestone.HasValue && NpcDialogUI.Instance != null && !Demo.On) // 체험판은 스토리 대사 없음
             {
                 LoopRecord.MarkMilestoneSeen(milestone.Value);
-                var line = MilestoneLines[System.Array.IndexOf(LoopRecord.Milestones, milestone.Value)];
+                var milestoneIndex = System.Array.IndexOf(LoopRecord.Milestones, milestone.Value);
+                if (milestoneIndex == 0 && StoryPlayer.Play("M1", null, () => ShowRoot(null)))
+                    return; // 12-09 스토리 - 첫 사망 뒤 첫 대화는 막간 장면 「또 왔구먼」
+                var line = MilestoneLines[milestoneIndex];
                 NpcDialogUI.Instance.Show(Name, line, new[] { new NpcDialogUI.Choice("...", () => ShowRoot(null)) });
                 return;
             }
@@ -159,7 +162,7 @@ namespace LoopRogue
         }
 
         /// <summary>노인에게 아직 못 들은 특별한 말이 있는지(로비 버튼 표시용).</summary>
-        public static bool HasSomethingToSay => LoopRecord.PendingMilestone.HasValue;
+        public static bool HasSomethingToSay => !Demo.On && LoopRecord.PendingMilestone.HasValue;
 
         private static NpcDialogUI.Choice Back => new NpcDialogUI.Choice(Loc.T("돌아간다"), () => ShowRoot(Loc.T("또 궁금한 게 있나?")));
         private static NpcDialogUI.Choice Leave => new NpcDialogUI.Choice(Loc.T("떠난다"), null);
@@ -176,7 +179,7 @@ namespace LoopRogue
                 body += Loc.F("\n<color=#FFD966>약속한 보상이 {0}건 쌓여 있네.</color>", pending);
 
             var unlocked = UnlockedFragments;
-            ui.Show(Name, body, new[]
+            var choices = new System.Collections.Generic.List<NpcDialogUI.Choice>
             {
                 new NpcDialogUI.Choice(pending > 0 ? Loc.F("의뢰 보상 받기 <color=#FFD966>({0}건)</color>", pending) : Loc.T("의뢰 보상 받기 <color=#888888>(받을 보상 없음)</color>"),
                     Claim, enabled: pending > 0),
@@ -187,11 +190,20 @@ namespace LoopRogue
                     () => ShowFragment(unlocked - 1), enabled: unlocked > 0),
                 new NpcDialogUI.Choice(Loc.T("조언을 구한다"), ShowTip),
                 Leave,
-            });
+            };
+            if (Demo.On)
+                choices.RemoveRange(2, 2); // 체험판 - 세계관 이야기·기억의 조각(스토리) 빼기
+            ui.Show(Name, body, choices);
         }
 
         private static string Greeting()
         {
+            if (Demo.On) // 체험판 - 고리·귀환 이야기 없이 인사 + 지금 상태 조언 한 줄
+            {
+                var demoTip = SituationalTip();
+                var hello = Loc.T("왔나, 모험가. 던전에 들어가기 전에 준비는 단단히 하게.");
+                return demoTip == null ? hello : $"{hello}\n<color=#9FD8FF>{demoTip}</color>";
+            }
             var deaths = LoopRecord.TotalDeaths;
             var lines = TierGreetings[LoopRecord.Tier];
             var greeting = string.Format(lines[Rng.Next(lines.Length)], deaths);
@@ -273,7 +285,7 @@ namespace LoopRogue
                 : stage <= 6
                     ? Loc.T("층마다 문지기가 있네. 그 녀석을 쓰러뜨려야만 고리가 한 칸 앞으로 나아가지. 그 전엔 몇 번을 죽든 같은 층이야.")
                     : stage < StageProgress.MaxStage
-                        ? Loc.T("깊이 내려갈수록 고리를 만든 자의 숨결이 느껴질 걸세. 나도 한때는 자네처럼 내려갔었지... 지금은 이렇게 문 앞에 남아 있지만.")
+                        ? Loc.T("깊이 내려갈수록 고리를 만든 자의 숨결이 느껴질 걸세. 나는 내려가 보지 않았지만... 문 너머로 늘 그 숨소리가 들렸지.")
                         : Loc.T("마지막 층이군. 그 끝에서 무엇을 보든, 이 고리를 끊을 수 있는 건 자네뿐이야.");
             NpcDialogUI.Instance.Show(Name, text, new[] { Back, Leave });
         }

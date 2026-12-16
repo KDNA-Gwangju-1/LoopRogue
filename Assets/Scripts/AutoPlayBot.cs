@@ -740,7 +740,8 @@ namespace LoopRogue
                     return false;
                 _relicCases.Add(null); // 유물 없음 - 비교 기준
                 foreach (RelicType r in Enum.GetValues(typeof(RelicType)))
-                    _relicCases.Add(r);
+                    if (!Relics.IsEndlessRelic(r))
+                        _relicCases.Add(r);
                 foreach (var _ in _relicCases)
                     _testCases.Add((stage, stage, 1f));
                 return true;

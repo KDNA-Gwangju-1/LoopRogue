@@ -41,6 +41,20 @@ namespace LoopRogue
         /// <summary>풀로 돌아가 쉬는 중이 아니다(지금 화면에 도는 중) - 반납된 뒤에도 오브젝트는 살아 있어서 null 비교로는 모른다.</summary>
         public bool IsLive => !_pooled;
 
+        private static readonly Dictionary<string, bool> HasFirstFrame = new Dictionary<string, bool>();
+
+        /// <summary>그림이 있는지만(첫 장 한 장만 보고 기억) - 12-03 렉 점검: 버전 수를 셀 때 Frames로 버전마다 수십 장씩 다 읽어
+        /// 초월 십자는 첫 사용에 20가지 × 0.1초 ≈ 2초 멈췄다. 이미 읽어 둔 그림이면 그걸 본다.</summary>
+        public static bool Has(string name)
+        {
+            var folder = Folder(name);
+            if (Cache.TryGetValue(folder, out var frames))
+                return frames.Length > 0;
+            if (!HasFirstFrame.TryGetValue(folder, out var has))
+                HasFirstFrame[folder] = has = Resources.Load<Sprite>($"{folder}/0") != null;
+            return has;
+        }
+
         /// <summary>Frames의 나눠 읽기판(AssetWarmup) - 한 장씩 Resources.LoadAsync.</summary>
         public static System.Collections.IEnumerator WarmupAsync(string name)
         {

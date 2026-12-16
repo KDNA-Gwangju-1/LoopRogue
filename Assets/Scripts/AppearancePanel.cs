@@ -28,7 +28,7 @@ namespace LoopRogue
         private readonly Image[,] _cells = new Image[3, Columns];
         private readonly Text[,] _cellTexts = new Text[3, Columns];
         private readonly Text[] _rowNotes = new Text[3];
-        private Image _previewBody, _previewWeapon, _previewFx;
+        private Image _previewBody, _previewWeapon, _previewFx, _previewGrip, _previewBladeBack;
         private Text _notice;
         private RectTransform _closeButton;
         private int _row, _col;
@@ -186,12 +186,30 @@ namespace LoopRogue
                                     (Appearance.Choice(part) < 0 ? $"  <color=#8A8A92>({Loc.T("장비 따라감")})</color>" : string.Empty);
             }
             // 미리보기 - 고른 외형의 남쪽 대기 첫 장 + 고른 이펙트의 베기 그림
-            _previewBody.sprite = Resources.Load<Sprite>($"Sprites/HeroBody{(int)Appearance.Resolved(Appearance.Part.Armor)}/idle_south_0");
-            _previewWeapon.sprite = Resources.Load<Sprite>($"Sprites/HeroWeapon{(int)Appearance.Resolved(Appearance.Part.Weapon)}/idle_south_0");
-            _previewFx.sprite = Resources.Load<Sprite>($"Effects/slash_g{(int)Appearance.Resolved(Appearance.Part.Effect)}/1");
-            _previewBody.enabled = _previewBody.sprite != null;
-            _previewWeapon.enabled = _previewWeapon.sprite != null;
-            _previewFx.enabled = _previewFx.sprite != null;
+            // 12-03 사용자 "재봉사 들어가서 뜨는 모습도 고퀄일 때 클래식이 나온다" - 고퀄이면 고퀄 몸 + 칼(칼막이 자리 표대로) + 고퀄 베기 그림
+            _previewGrip.sprite = _previewBladeBack.sprite = null;
+            if (HeroLook.HqPreview(out var hqBody, out var blade, out var grip, out var offset, out var behind))
+            {
+                const float px = 4f; // 64px 그림을 256칸에
+                _previewBody.sprite = hqBody;
+                _previewWeapon.sprite = behind ? null : blade;
+                _previewBladeBack.sprite = behind ? blade : null;
+                _previewGrip.sprite = grip;
+                _previewWeapon.rectTransform.anchoredPosition = offset * px;
+                foreach (var back in new[] { _previewGrip, _previewBladeBack })
+                    back.rectTransform.anchoredPosition = _previewBody.rectTransform.anchoredPosition + offset * px;
+                var slash = Fx.Frames($"hq_slash_g{HeroLook.WeaponGrade}");
+                _previewFx.sprite = slash.Length > 0 ? slash[slash.Length / 2] : Resources.Load<Sprite>($"Effects/slash_g{HeroLook.WeaponGrade}/1");
+            }
+            else
+            {
+                _previewBody.sprite = Resources.Load<Sprite>($"Sprites/HeroBody{(int)Appearance.Resolved(Appearance.Part.Armor)}/idle_south_0");
+                _previewWeapon.sprite = Resources.Load<Sprite>($"Sprites/HeroWeapon{(int)Appearance.Resolved(Appearance.Part.Weapon)}/idle_south_0");
+                _previewWeapon.rectTransform.anchoredPosition = Vector2.zero;
+                _previewFx.sprite = Resources.Load<Sprite>($"Effects/slash_g{(int)Appearance.Resolved(Appearance.Part.Effect)}/1");
+            }
+            foreach (var img in new[] { _previewBody, _previewWeapon, _previewFx, _previewGrip, _previewBladeBack })
+                img.enabled = img.sprite != null;
         }
 
         private void Build(Transform canvas)
@@ -223,13 +241,18 @@ namespace LoopRogue
             var frame = HudUi.CreateImage(root, "PreviewFrame", new Color(0.09f, 0.09f, 0.11f, 0.95f));
             PixelUi.Slice(frame, "Slot");
             Place(frame.rectTransform, 28f, 70f, 250f, 340f);
+            // 고퀄 칼의 손잡이·몸 뒤 칼날은 몸보다 먼저(뒤에) 그린다
+            _previewGrip = HudUi.CreateImage(frame.transform, "Grip", Color.white);
+            Place(_previewGrip.rectTransform, -3f, 30f, 256f, 256f);
+            _previewBladeBack = HudUi.CreateImage(frame.transform, "BladeBack", Color.white);
+            Place(_previewBladeBack.rectTransform, -3f, 30f, 256f, 256f);
             _previewBody = HudUi.CreateImage(frame.transform, "Body", Color.white);
             Place(_previewBody.rectTransform, -3f, 30f, 256f, 256f);
             _previewWeapon = HudUi.CreateImage(_previewBody.transform, "Weapon", Color.white);
             HudUi.Stretch(_previewWeapon.rectTransform, 0f);
             _previewFx = HudUi.CreateImage(frame.transform, "Fx", Color.white);
             Place(_previewFx.rectTransform, 150f, 250f, 84f, 84f);
-            foreach (var img in new[] { _previewBody, _previewWeapon, _previewFx })
+            foreach (var img in new[] { _previewBody, _previewWeapon, _previewFx, _previewGrip, _previewBladeBack })
                 img.preserveAspect = true;
 
             for (var r = 0; r < 3; r++)

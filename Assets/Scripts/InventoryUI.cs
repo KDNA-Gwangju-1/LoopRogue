@@ -142,6 +142,14 @@ namespace LoopRogue
 
         private void Refresh()
         {
+            // 12-03 렉 점검 - 가방 칸·설명 글자는 창이 열려 있을 때만 새로 쓴다(닫혀 있을 땐 프레임마다 글자 1KB씩 만들던 것). 퀵슬롯은 늘 화면에 있어 아래에서 그대로.
+            if (IsOpen)
+                RefreshBag();
+            RefreshQuickSlots();
+        }
+
+        private void RefreshBag()
+        {
             for (var i = 0; i < ItemInfo.Count; i++)
             {
                 var type = (ItemType)i;
@@ -160,7 +168,10 @@ namespace LoopRogue
             var cur = (ItemType)_cursor;
             _detailName.text = $"{ItemInfo.Name(cur)}{(Inventory.Has(cur) ? "" : Loc.T("  <color=#888888>(없음)</color>"))}";
             _detail.text = Loc.F("{0}\n<color=#9AA0AA>방향키·클릭: 고르기   1/2/3 키·아래 퀵슬롯 클릭: 등록(등록된 것만 사용 가능)   I·Esc: 닫기</color>", ItemInfo.Description(cur));
+        }
 
+        private void RefreshQuickSlots()
+        {
             for (var s = 0; s < Inventory.QuickSlotCount; s++)
             {
                 var item = Inventory.QuickSlot(s);

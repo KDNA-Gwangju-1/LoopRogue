@@ -86,6 +86,8 @@ namespace LoopRogue
                 if (_crushCountdown <= CrushWarnTurns)
                 {
                     ShowEnemyTelegraph(_gimmickBoss, NextCrushCells().ToList(), CrushTelegraphColor, "tel_crush"); // 벽돌 무늬(10-23)
+                    if (_crushCountdown == CrushWarnTurns && HitFeedback.Enabled)
+                        SfxPlayer.PlayFile("Sounds/Gimmick/Wall_Warn"); // 12-15 VARCO: 예고가 처음 뜰 때 한 번 - 돌이 웅웅 울림
                 }
                 return false;
             }
@@ -130,7 +132,8 @@ namespace LoopRogue
             if (HitFeedback.Enabled)
             {
                 CameraShake.Shake(0.3f, 0.5f);
-                SfxPlayer.Play(Sfx.Slam);
+                if (!SfxPlayer.PlayFile("Sounds/Gimmick/Wall_Close")) // 12-15 VARCO: 벽이 쾅 닫힘
+                    SfxPlayer.Play(Sfx.Slam);
             }
             _crushInterval = Mathf.Max(CrushMinInterval, _crushInterval - 1);
             _crushCountdown = _crushInterval;
@@ -182,7 +185,10 @@ namespace LoopRogue
             else
                 ShowEnemyTelegraph(_gimmickBoss, NextCrushCells().ToList(), CrushTelegraphColor, "tel_crush"); // 벽돌 무늬(10-23)
             if (HitFeedback.Enabled)
+            {
                 CameraShake.Shake(0.25f, 0.4f);
+                SfxPlayer.PlayFile("Sounds/Gimmick/Wall_Break"); // 12-15 VARCO: 충격파에 벽이 부서져 물러남
+            }
             UpdateGimmickLabel();
         }
 

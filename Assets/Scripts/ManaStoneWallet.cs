@@ -116,7 +116,7 @@ namespace LoopRogue
 
         /// <summary>뽑기 후보 - 아직 없는 일반 유물(보스 전용·히든 제외).</summary>
         public static RelicType[] RelicCandidates() => System.Enum.GetValues(typeof(RelicType)).Cast<RelicType>()
-            .Where(r => !Relics.IsBossRelic(r) && !Relics.IsHiddenRelic(r) && !Relics.Has(r)).ToArray();
+            .Where(r => !Relics.IsBossRelic(r) && !Relics.IsHiddenRelic(r) && !Relics.IsEndlessRelic(r) && !Relics.Has(r)).ToArray();
 
         public enum DrawFail { None, NoCandidates, NotEnough }
 

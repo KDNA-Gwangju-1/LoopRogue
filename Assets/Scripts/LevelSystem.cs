@@ -123,7 +123,7 @@ namespace LoopRogue
             new UpgradeOption { Grade = UpgradeGrade.B, Icon = "Strength", Title = Loc.T("힘"), Description = Loc.T("공격력 +3% (최소 +2) / 받는 피해 +1%"),
                 Apply = s => { s.BaseAttack += Math.Max(s.BaseAttack * 0.03f, 2f); s.DamageReductionRate -= 0.01f; } },
             new UpgradeOption { Grade = UpgradeGrade.B, Icon = "Vitality", Title = Loc.T("체력"), Description = Loc.T("최대체력 +8% (최소 +12) / 공격력 -3%"),
-                Apply = s => { s.IncreaseMaxHealth(Math.Max(s.BaseMaxHealth * 0.08f, 15f), true); s.BaseAttack *= 0.97f; } },
+                Apply = s => { s.IncreaseMaxHealth(Math.Max(s.BaseMaxHealth * 0.08f, 12f), true); s.BaseAttack *= 0.97f; } }, // 12-16 설명(최소 +12)과 맞춤 - 10-30 밸런스 때 설명만 바뀌고 15로 남아 있었다
             new UpgradeOption { Grade = UpgradeGrade.B, Icon = "Learning", Title = Loc.T("학습"), Description = Loc.T("경험치 +25% / 받는 피해 +3%"),
                 Apply = s => { s.ExpBonusRate += 0.25f; s.DamageReductionRate -= 0.03f; } },
             new UpgradeOption { Grade = UpgradeGrade.B, Icon = "Sturdy", Title = Loc.T("단단함"), Description = Loc.T("최대체력 +12% (최소 +20) / 공격력 -3%"),
@@ -134,7 +134,7 @@ namespace LoopRogue
             new UpgradeOption { Grade = UpgradeGrade.B, Icon = "Vigor", Title = Loc.T("균형 잡힌 몸"), Description = Loc.T("최대체력 +6% (최소 +10), 공격력 +1% (최소 +1) / 받는 피해 +2%"),
                 Apply = s => { s.IncreaseMaxHealth(Math.Max(s.BaseMaxHealth * 0.06f, 10f), true); s.BaseAttack += Math.Max(s.BaseAttack * 0.01f, 1f); s.DamageReductionRate -= 0.02f; } },
             new UpgradeOption { Grade = UpgradeGrade.B, Icon = "Grit", Title = Loc.T("근성"), Description = Loc.T("공격력 +2% (최소 +1), 최대체력 +5% (최소 +8) / 경험치 -5%"),
-                Apply = s => { s.BaseAttack += Math.Max(s.BaseAttack * 0.02f, 1f); s.IncreaseMaxHealth(Math.Max(s.BaseMaxHealth * 0.05f, 15f), true); s.ExpBonusRate -= 0.05f; } },
+                Apply = s => { s.BaseAttack += Math.Max(s.BaseAttack * 0.02f, 1f); s.IncreaseMaxHealth(Math.Max(s.BaseMaxHealth * 0.05f, 8f), true); s.ExpBonusRate -= 0.05f; } }, // 12-16 설명(최소 +8)과 맞춤
 
             // A - % 곱하기 성장
             new UpgradeOption { Grade = UpgradeGrade.A, Icon = "AttackUp", Title = Loc.T("공격력 강화"), Description = Loc.T("공격력 +6% / 최대체력 -3%"),
@@ -245,7 +245,8 @@ namespace LoopRogue
             IsChoosingUpgrade = true;
 
             // 가중치 랜덤으로 서로 다른 3장 - 뽑힌 카드는 후보에서 빼고 다시 굴린다.
-            var pool = Pool.FindAll(o => o.IsAvailable == null || o.IsAvailable(_stats));
+            var pool = (Endless.Active ? Pool.ConvertAll(Endless.Clean) : Pool) // 무한 모드 - 손해 없는 카드
+                .FindAll(o => o.IsAvailable == null || o.IsAvailable(_stats));
             var picks = new List<UpgradeOption>();
             for (var i = 0; i < 3 && pool.Count > 0; i++)
             {
@@ -272,12 +273,28 @@ namespace LoopRogue
         /// <summary>마지막으로 카드를 고른 프레임 - 같은 숫자키가 퀵슬롯으로 한 번 더 읽히는 걸 막는다(PlayerActor).</summary>
         public int LastChoiceFrame { get; private set; } = -1;
 
+        /// <summary>레벨업 카드 대신 정해 준 카드로 한 번 고르기(무한 모드 보스 보상 특성) - 고르면 onDone. 고르는 중이면 부르지 말 것.</summary>
+        public void PresentCustomChoices(List<UpgradeOption> options, Action onDone)
+        {
+            IsChoosingUpgrade = true;
+            _customDone = onDone;
+            PlayLog.LevelUpOffered(options);
+            OnUpgradeChoicesReady?.Invoke(options);
+        }
+
+        private Action _customDone;
+
         public void ChooseUpgrade(UpgradeOption option)
         {
             LastChoiceFrame = UnityEngine.Time.frameCount;
             option.Apply(_stats);
             PlayLog.LevelUpChosen(option, Level);
             IsChoosingUpgrade = false;
+            var customDone = _customDone;
+            _customDone = null;
+            customDone?.Invoke();
+            if (IsChoosingUpgrade)
+                return; // 이어서 다른 카드(무한 모드 스킬 등)를 띄웠다
             // 고르는 사이 쌓인 경험치로 또 레벨업하거나, 미뤄둔 보너스 카드가 있으면 이어서 보여준다.
             if (TryLevelUp())
                 return;

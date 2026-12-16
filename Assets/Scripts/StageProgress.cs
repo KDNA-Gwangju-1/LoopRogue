@@ -8,7 +8,7 @@ namespace LoopRogue
     /// 것과 같은 원칙, LoopManager.OnPlayerDied 참고). 골드/장비처럼 PlayerPrefs로 영구 저장.</summary>
     public static class StageProgress
     {
-        public const int MaxStage = 10;
+        public static int MaxStage => Demo.On ? Demo.LastStage : 10; // 체험판은 5층까지(Demo)
         public const string StageKey = "LoopRogue_CurrentStage";
         public const string AttemptsKey = "LoopRogue_StageAttempts";
         private const string RoomsClearedKey = "LoopRogue_StageRoomsCleared";
@@ -215,6 +215,13 @@ namespace LoopRogue
         }
 
         /// <summary>로비 층 선택 - 다른 층이면 그 층 처음부터(방 진행·시도 수 초기화), 같은 층이면 그대로.</summary>
+        /// <summary>무한 모드 10층 위 - 층 번호(10)는 그대로 두고 퍼즐 굴린 방·오류방·제단 같은 층 기록만 새로.</summary>
+        public static void ResetStageRecordsForEndless()
+        {
+            EnsureLoaded();
+            SetStage(_stage);
+        }
+
         public static void SelectStage(int stage)
         {
             EnsureLoaded();

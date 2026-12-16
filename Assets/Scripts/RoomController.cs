@@ -158,6 +158,9 @@ namespace LoopRogue
         private int _stage;
 
         public int Stage => _stage;
+
+        /// <summary>보상(골드·경험치) 배율에 쓰는 층 - 무한 모드 보스방은 _stage가 나온 보스 층(그림·패턴용)이라 진짜 층으로.</summary>
+        public int RewardStage => Endless.Active ? StageProgress.CurrentStage : _stage;
         public IReadOnlyList<EnemyActor> Enemies => _enemies;
         public PlayerActor Player => _player;
         public string RoomName => _current?.RoomName;
@@ -481,7 +484,7 @@ namespace LoopRogue
                 BossRush.ApplyStageSpec(def.BossStage > 0 ? def.BossStage : def.SpecStage, _player); // 보스 러시 - 그 층 기준 스펙으로(보호막 계산 전에)
             _player.OnRoomEntered(); // 갑옷 효과(보호막/불굴/응급 처치) 방마다 다시 채움
             IsInputLocked = false;
-            if (def.BossStage > 0 && !_loadCleared)
+            if (BossRush.Active && def.BossStage > 0 && !_loadCleared) // 무한 모드 보스(BossStage만 빌린다)는 본편처럼 처음부터
                 StartCoroutine(StartRushGimmick()); // 보스 러시 - 들어가자마자 기믹 컷신
             if (glitch)
                 StartGlitch(glitchTiles);
@@ -535,7 +538,7 @@ namespace LoopRogue
                 enemy.MarkAsTutorialMob(); // 골드·경험치 없음
             if (def.IsBossRoom)
                 enemy.SetupBossPatterns(def.BossPatterns, _stage);
-            if (def.IsBossRoom && def.BossStage > 0)
+            if (def.IsBossRoom && def.BossStage > 0 && BossRush.Active)
                 // 보스 러시 - 기믹 체력으로 시작. 딱 그 값이면 0.8 같은 비율은 소수점 오차로 "이하" 판정을 빗나갈 수 있어서(3층 골렘 컷신이 안 나왔다) 1 더 깎는다.
                 enemy.Stats.CurrentHealth = Mathf.Max(1f, enemy.Stats.MaxHealth * BossBrain.GimmickStartHealthRatio(def.BossStage) - 1f);
             Map.PlaceActor(enemy, pos);
@@ -643,7 +646,7 @@ namespace LoopRogue
         private static float TradeGoldMultiplier => Traits.Has(TraitType.TradeGold) ? 1f + Traits.TradeGoldBonus : 1f;
 
         public int RoomClearGold =>
-            Mathf.RoundToInt(GoldPerRoomClear * StageScaling.RewardMultiplier(_stage) * (1f + _player.Stats.EffectiveGoldBonus) * TradeGoldMultiplier);
+            Mathf.RoundToInt(GoldPerRoomClear * StageScaling.RewardMultiplier(RewardStage) * (1f + _player.Stats.EffectiveGoldBonus) * TradeGoldMultiplier);
 
         /// <summary>NPC가 볼일을 마치고 떠날 때(그림자 거래상의 계약 성립 등) - 연기 속에 사라지고 칸을 비운다.</summary>
         public void DismissNpc(NpcActor npc)
@@ -958,9 +961,18 @@ namespace LoopRogue
                 Achievements.Unlock("ACH_KNIGHT_KILL");
                 if (!enemy.KnightPatternLanded)
                     Achievements.Unlock("ACH_KNIGHT_PERFECT");
-                if (LoopRogue.Blacksmith.OnKnightDefeated())
+                var gotFragment = LoopRogue.Blacksmith.OnKnightDefeated();
+                if (gotFragment)
                     ShowMessage(Loc.F("<color=#7FE0D8>{0}</color>을 얻었다! 다음 방을 비우면 대장장이가 찾아온다", LoopRogue.Blacksmith.FragmentName));
                 var first = MemoryKnight.MarkDefeated(_stage);
+                // 12-09 스토리 막간 「잊지 못하는 자」 - 처음 잡았을 때 한 줄, 검 조각을 얻었을 때 두 줄(각각 한 번).
+                var story = new List<StoryPlayer.Line>();
+                if (first)
+                    story.AddRange(StoryPlayer.Take("M2") ?? System.Array.Empty<StoryPlayer.Line>());
+                if (gotFragment)
+                    story.AddRange(StoryPlayer.Take("M2F") ?? System.Array.Empty<StoryPlayer.Line>());
+                if (story.Count > 0)
+                    StoryPlayer.PlayLines(story, null, null);
                 var relic = !Relics.Has(RelicType.KnightMemory) && MemoryKnight.CanDropRelic(_stage);
                 ShowMessage(MemoryKnight.Say(MemoryKnight.DeathLine(relic)));
                 if (relic)
@@ -1098,7 +1110,7 @@ namespace LoopRogue
         /// <summary>오류방을 비웠다 - 골드(방 클리어 골드 × ClearGoldRooms) + 오류 조각 1개, 이 층의 오류방은 바로잡힌 걸로.</summary>
         private void FinishGlitch()
         {
-            var gold = Mathf.RoundToInt(GoldPerRoomClear * StageScaling.RewardMultiplier(_stage) * GoldBonus * GlitchRoom.ClearGoldRooms);
+            var gold = Mathf.RoundToInt(GoldPerRoomClear * StageScaling.RewardMultiplier(RewardStage) * GoldBonus * GlitchRoom.ClearGoldRooms);
             GoldWallet.Add(gold);
             var total = GlitchRoom.AddFragment();
             StageProgress.MarkGlitchCleared();
@@ -1626,6 +1638,8 @@ namespace LoopRogue
                 return;
             GolemCrystalBreakCount++;
             RemoveWallObject(p); // 깨지는 연출 + 타이머·예고·숫자 정리
+            if (HitFeedback.Enabled)
+                SfxPlayer.PlayFile("Sounds/Gimmick/Golem_CrystalBreak"); // 12-15 VARCO
         }
 
         /// <summary>수정 c에서 직선으로 보이는(가운데에 벽·바위·다른 수정이 없는) 방 안 칸 전부 - 폭발 범위.</summary>
@@ -1686,18 +1700,21 @@ namespace LoopRogue
             if (exploding.Count > 0)
                 TrailerControls.Cue(TrailerCue.CrystalBlast);
             var waves = new HashSet<int>(exploding.Select(c => _crystalWave.TryGetValue(c, out var w) ? w : 0));
+            // 12-15 VARCO: 수정 폭발은 경쾌하게 깨지는 소리 한 번(여러 개가 같이 터져도) - 있으면 일반 폭발음은 끈다
+            var blastSound = exploding.Count > 0 && HitFeedback.Enabled && SfxPlayer.PlayFile("Sounds/Gimmick/Golem_Blast");
             foreach (var c in exploding)
             {
                 RemoveWallObject(c);
                 if (HitFeedback.Enabled)
                 {
                     var pos = new Vector3(c.x * GridConstants.CellSize, c.y * GridConstants.CellSize, 0f);
-                    HitFeedback.OnExplosion(pos);
+                    HitFeedback.OnExplosion(pos, sound: !blastSound);
                     CameraShake.Shake(0.45f, 0.8f);
                     if (!DamagePopup.Suppressed)
                         DeathBurst.Spawn(pos, new Color(0.55f, 1f, 1f, 0.95f), 30, GridConstants.CellSize * 4f, GridConstants.CellSize * 0.2f);
                 }
             }
+            var rubbleBroke = false;
             if (exploding.Count > 0)
                 foreach (var r in _golemRubble.ToList())
                 {
@@ -1705,7 +1722,10 @@ namespace LoopRogue
                         continue;
                     GolemRubbleBreakCount++;
                     RemoveWallObject(r);
+                    rubbleBroke = true;
                 }
+            if (rubbleBroke && HitFeedback.Enabled) // 12-15 VARCO: 바위 깨짐 - 수정 깨지는 소리와 안 뭉개지게 살짝 뒤에
+                StartCoroutine(PlayFileAfter("Sounds/Gimmick/Golem_RockBreak", 0.15f));
 
             // 남은 수정 - 숫자, 2턴 전부터 예고(바위가 방금 사라졌으면 넓어진 범위로)
             foreach (var kv in _crystalFuse.ToList())
@@ -1863,7 +1883,8 @@ namespace LoopRogue
             if (placed > 0 && HitFeedback.Enabled)
             {
                 CameraShake.Shake(0.18f, 0.35f);
-                SfxPlayer.Play(Sfx.Slam);
+                if (!SfxPlayer.PlayFile("Sounds/Gimmick/Golem_Crystal")) // 12-15 VARCO: 경쾌하게 솟는 수정
+                    SfxPlayer.Play(Sfx.Slam);
             }
             return placed;
         }
@@ -1894,6 +1915,8 @@ namespace LoopRogue
                 if (!DamagePopup.Suppressed)
                     DeathBurst.Spawn(go.transform.position, new Color(0.55f, 0.53f, 0.6f, 0.95f), 10, GridConstants.CellSize * 1.2f, GridConstants.CellSize * 0.13f);
             }
+            if (placed > 0 && HitFeedback.Enabled)
+                SfxPlayer.PlayFile("Sounds/Gimmick/Golem_Rock"); // 12-15 VARCO: 바위가 콰앙 떨어짐(여러 개라도 한 번)
             return placed;
         }
 
@@ -2116,6 +2139,7 @@ namespace LoopRogue
             {
                 CameraShake.Shake(0.3f, 0.5f); // 던전이 흔들린다
                 SfxPlayer.Play(Sfx.Slam);
+                SfxPlayer.PlayFile("Sounds/Gimmick/Ogre_Hole"); // 12-15 VARCO: 바닥이 갈라져 꺼지는 소리(강타음 위에)
             }
             UpdateOgreHoleLabel();
             if (_ogreHoles.Count >= OgreHoleCollapseCount)
@@ -2127,7 +2151,8 @@ namespace LoopRogue
                 if (HitFeedback.Enabled)
                 {
                     CameraShake.Shake(0.5f, 0.9f);
-                    SfxPlayer.Play(Sfx.Explosion);
+                    if (!SfxPlayer.PlayFile("Sounds/Gimmick/Ogre_Collapse")) // 12-15 VARCO: 콰과과광 무너짐
+                        SfxPlayer.Play(Sfx.Explosion);
                 }
                 KillPlayerInstantly();
                 return true;
@@ -2151,7 +2176,7 @@ namespace LoopRogue
                 _ogreMightStacks, (OgreMightMultiplier - 1f) * 100f, OgreMightTurns));
             if (HitFeedback.Enabled) // 발밑이 갈라지며 흙덩이가 몸으로 빨려 들고 금빛 기운이 솟는다(Effects/earth_might, 플레이어 그림과 같은 1.25칸)
                 Fx.Play("earth_might", _player.transform.position, 1.25f, fps: 14f, sortingOrder: 8);
-            if (HitFeedback.Enabled)
+            if (HitFeedback.Enabled && !SfxPlayer.PlayFile("Sounds/Gimmick/Ogre_HoleFill")) // 12-15 VARCO: 흙·돌을 쏟아 메움
                 SfxPlayer.Play(Sfx.ChestRattle);
         }
 
@@ -2425,6 +2450,7 @@ namespace LoopRogue
             if (!DamagePopup.Suppressed)
             {
                 DeathBurst.Spawn(go.transform.position, new Color(0.6f, 0.52f, 0.42f, 0.9f), 10, GridConstants.CellSize * 1.4f, GridConstants.CellSize * 0.12f);
+                SfxPlayer.PlayFile("Sounds/Gimmick/Boar_Pillars"); // 12-15 VARCO: 기둥 하나 솟을 때마다
                 var rise = pillarArt != null ? Fx.Play("pillar_rise", pos, 1f, fps: 16f, sortingOrder: -7) : null;
                 if (rise != null)
                     StartCoroutine(ShowPillarAfterRise(pillarArt, 8f / 16f));
@@ -2452,6 +2478,13 @@ namespace LoopRogue
             VisualUtil.CreateSquareVisual(go, new Color(0.45f, 0.4f, 0.35f), GridConstants.CellSize, sortingOrder: -8);
             go.transform.position = new Vector3(p.x * GridConstants.CellSize, p.y * GridConstants.CellSize, 0f);
             return go;
+        }
+
+        /// <summary>효과음 파일을 seconds초 뒤에 재생(기믹 소리를 앞 소리와 겹치지 않게 살짝 미룰 때).</summary>
+        private static IEnumerator PlayFileAfter(string resourcePath, float seconds)
+        {
+            yield return new WaitForSeconds(seconds);
+            SfxPlayer.PlayFile(resourcePath);
         }
 
         /// <summary>기둥이 땅에서 솟아오르는 연출(크기만 - 칸은 이미 막혀 있다).</summary>
@@ -2490,7 +2523,10 @@ namespace LoopRogue
             if (broke && HitFeedback.Enabled)
             {
                 CameraShake.Shake(0.35f, 0.4f);
-                SfxPlayer.Play(Sfx.Explosion);
+                if (!SfxPlayer.PlayFile("Sounds/Gimmick/Boar_PillarBreak")) // 12-15 VARCO: 멧돼지 충돌 → 기둥 부서짐
+                    SfxPlayer.Play(Sfx.Explosion);
+                if (_boarPillars.Count == 0) // 마지막 기둥 - 무적이 풀리며 멧돼지 포효(부서지는 소리와 안 뭉개지게 조금 뒤에)
+                    StartCoroutine(PlayFileAfter("Sounds/Gimmick/Boar_Unguard", 0.35f));
             }
             return broke;
         }
@@ -2575,6 +2611,7 @@ namespace LoopRogue
         {
             ClearBossWindup();
             _knightPending = false;
+            _secretWall = null; // 12-16 퍼즐방(LoadPuzzle)은 TrySpawnSecretWall을 안 거쳐서, 이전 방의 금 간 벽 좌표가 남아 퍼즐 벽을 폭탄으로 부수면 보물상자가 나왔다
             _boarPillars.Clear();
             _boarTurnsLeft = 0;
             _boarTimerLabel = null; // 오브젝트는 _roomObjects와 함께 지워진다
@@ -2639,7 +2676,7 @@ namespace LoopRogue
         {
             if (enemy != null && enemy.IsBoss)
                 ClearBossWindup();
-            var stageMultiplier = StageScaling.RewardMultiplier(_stage);
+            var stageMultiplier = StageScaling.RewardMultiplier(RewardStage);
             var goldBonus = GoldBonus;
             // 반복 보상 감소는 일반 몹/방 클리어에만(보스 처치는 항상 100%).
             var repeat = StageProgress.RepeatRewardMultiplier;
@@ -2733,7 +2770,7 @@ namespace LoopRogue
             if (!_current.IsBossRoom)
             {
                 var goldBonus = GoldBonus;
-                GoldWallet.Add(Mathf.RoundToInt(GoldPerRoomClear * StageScaling.RewardMultiplier(_stage) * goldBonus * StageProgress.RepeatRewardMultiplier));
+                GoldWallet.Add(Mathf.RoundToInt(GoldPerRoomClear * StageScaling.RewardMultiplier(RewardStage) * goldBonus * StageProgress.RepeatRewardMultiplier));
                 if (Relics.Has(RelicType.RegenMoss)) Relics.Mark(RelicType.RegenMoss);
                 _player.Stats.Heal(_player.Stats.MaxHealth * (RoomClearHealRate + (Relics.Has(RelicType.RegenMoss) ? Relics.RegenMossHealRate : 0f)) // + 유물 "재생의 이끼"
                                    * Curses.RoomHealMultiplier); // × 저주 "메마른 거래"
@@ -2753,6 +2790,8 @@ namespace LoopRogue
                 SpawnExit();
                 if (ExitPosition.HasValue)
                     TrySpawnRoomClearNpc(); // 안내는 같은 프레임의 "출구가 열렸다" 아래 줄에 붙는다(GameHUD.ShowBanner)
+                if (Endless.Active)
+                    _loopManager.OnEndlessRoomCleared(); // 무한 모드 - 장비 파밍·확률 유물
                 if (Traits.Has(TraitType.ExploreFind) && Rng.NextDouble() < Traits.ExploreFindChance)
                 {
                     var bonus = RoomClearGold * Traits.ExploreFindGoldRooms; // 특성 "노다지"(11-02 사용자 - 일반 방 클리어 시 대량 골드)

@@ -30,8 +30,8 @@ namespace LoopRogue
 
         {
             Loc.T("거울 가면이 산산이 부서졌다."),
-            Loc.T("가면에 비치던 얼굴들이 흩어지고, 끝없이 되풀이되던 고리가 멈췄다."),
-            Loc.T("하지만 던전은 다시 숨을 쉰다. 기록만이 남아 다음 모험가를 기다린다."),
+            Loc.T("가면에 비치던 얼굴들이 흩어졌다. 하지만 방 한가운데, 녹슨 바늘은 아직 꽂혀 있었다."),
+            Loc.T("바늘을 놓지 않은 손은 다시 문 앞에서 눈을 뜬다. 끊었다고 믿은 고리가, 다시 숨을 쉰다."),
         });
 
         private static string[] StoryLines => StoryLinesCache.Value; // 언어가 바뀌면 다시 만든다(LocCache)
