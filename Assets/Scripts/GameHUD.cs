@@ -58,6 +58,10 @@ namespace LoopRogue
 
         private GameObject _upgradePanel;
         private List<UpgradeOption> _pendingOptions;
+
+        /// <summary>카드 창이 입력을 받기 시작하는 프레임(유물 창 _relicInputFromFrame과 같은 이유, 12-16) - 저주 상인 거래("레벨업 카드 1장")를
+        /// 1/2/3·클릭으로 고른 바로 그 프레임에 카드가 뜨면 같은 키·클릭이 카드까지 골라 버렸다. 카드를 연달아 받을 때도 한 번에 두 장 넘어가지 않는다.</summary>
+        private int _upgradeInputFromFrame;
         private GameObject _bannerGo;
         private Text _bannerText;
         private Coroutine _bannerRoutine;
@@ -357,7 +361,8 @@ namespace LoopRogue
         /// 바인딩이 비어 클릭이 씹히는 함정) 다른 버튼처럼 GameInput + 사각형 히트테스트(ClickedCard)로 직접 읽는다.</summary>
         private void HandleUpgradeSelection()
         {
-            if (_pendingOptions == null || StoryRunner.BlocksInput) // 스토리 장면 중엔 카드를 고르지 않는다(장면이 끝나면 그대로 고르면 된다)
+            if (_pendingOptions == null || StoryRunner.BlocksInput // 스토리 장면 중엔 카드를 고르지 않는다(장면이 끝나면 그대로 고르면 된다)
+                || Time.frameCount < _upgradeInputFromFrame)
                 return;
 
             var index = -1;
@@ -1151,6 +1156,7 @@ namespace LoopRogue
             _upgradeCards.Clear();
 
             _pendingOptions = options;
+            _upgradeInputFromFrame = Time.frameCount + 1;
 
             for (var i = 0; i < options.Count; i++)
             {
