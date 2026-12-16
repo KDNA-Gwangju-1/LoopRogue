@@ -144,6 +144,10 @@ namespace LoopRogue
             HandleStatPanelScroll();
             HandleUpgradeSelection();
             HandleRelicChoice();
+            // 12-16 대화창·스토리 장면이 떠 있거나 방금 닫힌 프레임엔 사망·방 고르기·클리어 창이 키를 안 읽는다 - 대사를 넘긴 Enter/Space가
+            // 뒤 창까지 확정했다(마지막 대사를 Enter로 닫은 프레임에 클리어 창이 바로 넘어감, 기사를 잡아 장면이 뜬 턴에 남은 몹에게 죽으면 사망 창이 같이 넘어감).
+            if (NpcDialogUI.BlocksInput || StoryRunner.BlocksInput)
+                return;
             HandleDeathCause();
             HandleDeathChoice();
             HandleRoomSelect();
@@ -941,8 +945,8 @@ namespace LoopRogue
         /// <summary>리플레이·되감기를 건너뛰고 바로 사망 창(누른 그 프레임은 사망 창이 입력을 안 받는다 - _mapChoiceOpenedFrame).</summary>
         private bool SkipDeathPressed()
         {
-            if (Time.unscaledTime - _deathStartTime < DeathSkipGuardSeconds)
-                return false;
+            if (Time.unscaledTime - _deathStartTime < DeathSkipGuardSeconds || NpcDialogUI.BlocksInput || StoryRunner.BlocksInput)
+                return false; // 대사를 넘기는 키로 사망 연출까지 건너뛰지 않게
             if (GameInput.Down(Key.Enter) || GameInput.Down(Key.Space))
                 return true;
             var pointer = Pointer.current;
