@@ -2611,6 +2611,7 @@ namespace LoopRogue
         {
             ClearBossWindup();
             _knightPending = false;
+            _secretWall = null; // 12-16 퍼즐방(LoadPuzzle)은 TrySpawnSecretWall을 안 거쳐서, 이전 방의 금 간 벽 좌표가 남아 퍼즐 벽을 폭탄으로 부수면 보물상자가 나왔다
             _boarPillars.Clear();
             _boarTurnsLeft = 0;
             _boarTimerLabel = null; // 오브젝트는 _roomObjects와 함께 지워진다
