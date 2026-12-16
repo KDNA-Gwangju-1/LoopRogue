@@ -672,7 +672,8 @@ namespace LoopRogue
         private IEnumerator SlotSpinRoutine(SlotMachine.SpinResult result, bool showResult = true)
         {
             _slotSpinning = true;
-            _slotPendingPayout = result.Payout;
+            if (showResult)
+                _slotPendingPayout = result.Payout; // 12-16 여러 장 한 번에(showResult=false)는 호출부가 합계를 넣어 뒀다 - 덮어쓰면 연출 중에 나머지 당첨금이 먼저 보였다
             SetSlotLook(dim: false, win: false);
 
             var shown = new int[3];
