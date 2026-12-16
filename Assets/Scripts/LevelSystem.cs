@@ -123,7 +123,7 @@ namespace LoopRogue
             new UpgradeOption { Grade = UpgradeGrade.B, Icon = "Strength", Title = Loc.T("힘"), Description = Loc.T("공격력 +3% (최소 +2) / 받는 피해 +1%"),
                 Apply = s => { s.BaseAttack += Math.Max(s.BaseAttack * 0.03f, 2f); s.DamageReductionRate -= 0.01f; } },
             new UpgradeOption { Grade = UpgradeGrade.B, Icon = "Vitality", Title = Loc.T("체력"), Description = Loc.T("최대체력 +8% (최소 +12) / 공격력 -3%"),
-                Apply = s => { s.IncreaseMaxHealth(Math.Max(s.BaseMaxHealth * 0.08f, 15f), true); s.BaseAttack *= 0.97f; } },
+                Apply = s => { s.IncreaseMaxHealth(Math.Max(s.BaseMaxHealth * 0.08f, 12f), true); s.BaseAttack *= 0.97f; } }, // 12-16 설명(최소 +12)과 맞춤 - 10-30 밸런스 때 설명만 바뀌고 15로 남아 있었다
             new UpgradeOption { Grade = UpgradeGrade.B, Icon = "Learning", Title = Loc.T("학습"), Description = Loc.T("경험치 +25% / 받는 피해 +3%"),
                 Apply = s => { s.ExpBonusRate += 0.25f; s.DamageReductionRate -= 0.03f; } },
             new UpgradeOption { Grade = UpgradeGrade.B, Icon = "Sturdy", Title = Loc.T("단단함"), Description = Loc.T("최대체력 +12% (최소 +20) / 공격력 -3%"),
@@ -134,7 +134,7 @@ namespace LoopRogue
             new UpgradeOption { Grade = UpgradeGrade.B, Icon = "Vigor", Title = Loc.T("균형 잡힌 몸"), Description = Loc.T("최대체력 +6% (최소 +10), 공격력 +1% (최소 +1) / 받는 피해 +2%"),
                 Apply = s => { s.IncreaseMaxHealth(Math.Max(s.BaseMaxHealth * 0.06f, 10f), true); s.BaseAttack += Math.Max(s.BaseAttack * 0.01f, 1f); s.DamageReductionRate -= 0.02f; } },
             new UpgradeOption { Grade = UpgradeGrade.B, Icon = "Grit", Title = Loc.T("근성"), Description = Loc.T("공격력 +2% (최소 +1), 최대체력 +5% (최소 +8) / 경험치 -5%"),
-                Apply = s => { s.BaseAttack += Math.Max(s.BaseAttack * 0.02f, 1f); s.IncreaseMaxHealth(Math.Max(s.BaseMaxHealth * 0.05f, 15f), true); s.ExpBonusRate -= 0.05f; } },
+                Apply = s => { s.BaseAttack += Math.Max(s.BaseAttack * 0.02f, 1f); s.IncreaseMaxHealth(Math.Max(s.BaseMaxHealth * 0.05f, 8f), true); s.ExpBonusRate -= 0.05f; } }, // 12-16 설명(최소 +8)과 맞춤
 
             // A - % 곱하기 성장
             new UpgradeOption { Grade = UpgradeGrade.A, Icon = "AttackUp", Title = Loc.T("공격력 강화"), Description = Loc.T("공격력 +6% / 최대체력 -3%"),
