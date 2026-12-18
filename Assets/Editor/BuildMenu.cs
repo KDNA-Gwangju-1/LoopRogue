@@ -53,7 +53,8 @@ namespace LoopRogue.EditorTools
                     scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
                     locationPathName = OutputDir + "/LoopRogue Demo.exe",
                     target = BuildTarget.StandaloneWindows64,
-                    options = BuildOptions.None,
+                    // 12-18 사용자 "압축 켜고 다시 빌드": 도트 그림은 압축 없음(Point)이라 빌드가 1.6GB - 그림은 그대로 두고 빌드 데이터만 무손실(LZ4HC)로 압축
+                    options = BuildOptions.CompressWithLz4HC,
                     extraScriptingDefines = new[] { "LOOPROGUE_DEMO" },
                 };
                 var summary = BuildPipeline.BuildPlayer(options).summary;
