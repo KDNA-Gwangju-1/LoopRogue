@@ -1576,6 +1576,6 @@ W/S·휠: 넘기기   A/D·탭 클릭: 칭호 탭(장착은 칭호 탭에서)   
 지금 스킬을 그대로 둔다	Keep your current skills
 빈 칸	Empty
 유물을 하나 고르세요 (이번 판 동안)	Choose a relic (this run only)
-<b>체험판은 여기까지!</b>\n5층까지 플레이해 주셔서 고마워요.\n[Enter] 로비로	<b>That's the end of the demo!</b>\nThanks for playing through floor 5.\n[Enter] Back to lobby
-체험판 · 1~5층	Demo · Floors 1-5
+<b>체험판은 여기까지!</b>\n{0}층까지 플레이해 주셔서 고마워요.\n[Enter] 로비로	<b>That's the end of the demo!</b>\nThanks for playing through floor {0}.\n[Enter] Back to lobby
+체험판 · 1~{0}층	Demo · Floors 1-{0}
 왔나, 모험가. 던전에 들어가기 전에 준비는 단단히 하게.	There you are, adventurer. Prepare well before you head into the dungeon.

@@ -26,6 +26,9 @@ namespace LoopRogue
         /// <summary>이 사각형(오버레이 캔버스 UI)을 탭하면 key를 누른 것으로 친다 - 화면 버튼, HUD 스킬·퀵슬롯 칸.</summary>
         public static void RegisterTap(RectTransform rect, Key key, Func<bool> active = null)
         {
+            // 지워진 칸은 등록할 때도 치운다 - 원래 화면을 누른 프레임에만 치워서, 클릭 없이 HUD를 계속 새로 짓는 봇(학습 봇 수천 판)에선
+            // 목록이 끝없이 늘고 Active 람다가 옛 HUD·방·플레이어 전체를 붙잡아 관리 힙이 판당 ~2MB씩 샜다(12-17).
+            Taps.RemoveAll(t => t.Rect == null);
             if (rect != null)
                 Taps.Add(new Tap { Rect = rect, Key = key, Active = active });
         }

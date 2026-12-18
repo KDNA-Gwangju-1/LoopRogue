@@ -5,7 +5,7 @@ namespace LoopRogue
     /// 사망 횟수 대사 없음, 벽화의 방(제단) 없음, 업적 없음, 타이틀에 "체험판" 표시. 에디터에선 메뉴 "체험판 모드로 시험"으로 켜 볼 수 있다.</summary>
     public static class Demo
     {
-        public const int LastStage = 5;
+        public const int LastStage = 3; // 12-18 사용자 "체험판 3층까지만" (12-04 처음엔 5층)
 
 #if LOOPROGUE_DEMO
         public static bool On => true;

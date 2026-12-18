@@ -421,11 +421,11 @@ namespace LoopRogue
 
         private void ShowStageClear()
         {
-            // 체험판 마지막 층(5층) - 엔딩 대신 체험판 끝 안내 → 로비(로비 층 선택으로 다시 할 수 있다)
+            // 체험판 마지막 층(Demo.LastStage) - 엔딩 대신 체험판 끝 안내 → 로비(로비 층 선택으로 다시 할 수 있다)
             if (Demo.On && _stage >= StageProgress.MaxStage && !GameHUD.AutoPlayActive)
             {
-                PlayLog.Note("체험판 끝 - 5층 보스 처치");
-                _hud.ShowFloorClear(Loc.T("<b>체험판은 여기까지!</b>\n5층까지 플레이해 주셔서 고마워요.\n[Enter] 로비로"), SaveProgressAndLoadLobby);
+                PlayLog.Note($"체험판 끝 - {Demo.LastStage}층 보스 처치");
+                _hud.ShowFloorClear(Loc.F("<b>체험판은 여기까지!</b>\n{0}층까지 플레이해 주셔서 고마워요.\n[Enter] 로비로", Demo.LastStage), SaveProgressAndLoadLobby);
                 return;
             }
             // 마지막 층 - 엔딩을 보여주고 처음으로(도감·이용권·고른 유물 하나만 남김). 자동 플레이 봇은 예전처럼 클리어 창으로(봇이 판 종료로 센다).
